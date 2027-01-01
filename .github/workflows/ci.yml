@@ -86,7 +86,7 @@ jobs:
             --prompt "Photorealistic premium smartphone with titanium frame, OLED display, triple camera system, buttons, USB-C port and speaker details." \
             --format glb --quality high \
             --destination models/electronics/phones/sculta-reference-phone/sculta-reference-phone.glb \
-            --script-path models/electronics/phones/sculta-reference-phone/sculta-reference-phone.sculta \
+            --script-path models/phones/sculta-reference-phone/sculta-reference-phone.sculta \
             --metadata-json '{"category":"electronics","subcategory":"smartphones","description":"Independent premium smartphone reference model generated natively by Sculta.","license":"MIT"}' \
             --sculta-bin ./target/release/sculta --output-root out --summary-json out/generation_summary.json
           test -s out/models/electronics/phones/sculta-reference-phone/sculta-reference-phone.glb
