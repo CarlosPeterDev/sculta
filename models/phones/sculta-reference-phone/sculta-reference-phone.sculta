@@ -25,8 +25,8 @@ camera_apertures = union([
 camera_flash = cyl(0.0022, 0.0007, segs=32, axis=y, at=(-0.021, 0.00585, -0.001)) | mat("dual_tone_led_flash", color=(0.95, 0.83, 0.62), metallic=0.05, roughness=0.18, emissive=(0.8, 0.65, 0.42), emissive_strength=0.35)
 
 status_bar = box(0.052, 0.00022, 0.0010, at=(0, -0.00552, 0.071)) | mat("ui_status_white", color=(0.78, 0.84, 0.94), roughness=0.55)
-front_camera_ring = cyl(0.0030, 0.00065, segs=40, axis=y, at=(0, -0.00555, 0.068)) | mat("front_camera_bezel", color=(0.22, 0.25, 0.31), metallic=0.72, roughness=0.22)
-front_camera_lens = cyl(0.0019, 0.0008, segs=40, axis=y, at=(0, -0.00585, 0.068)) | mat("front_camera_lens", color=(0.008, 0.025, 0.052), roughness=0.045, transmission=0.35, ior=1.65)
+front_camera_ring = cyl(0.0030, 0.00065, segs=40, axis=y, at=(0, -0.00520, 0.068)) | mat("front_camera_bezel", color=(0.22, 0.25, 0.31), metallic=0.72, roughness=0.22)
+front_camera_lens = cyl(0.0019, 0.0008, segs=40, axis=y, at=(0, -0.00531, 0.068)) | mat("front_camera_lens", color=(0.008, 0.025, 0.052), roughness=0.045, transmission=0.35, ior=1.65)
 search_widget = box(0.057, 0.00025, 0.010, at=(0, -0.00555, 0.048)) | bevel(all, 0.0045, segs=4) | mat("ui_search_widget", color=(0.105, 0.13, 0.19), roughness=0.48)
 weather_widget = box(0.057, 0.00025, 0.020, at=(0, -0.00555, 0.021)) | bevel(all, 0.0045, segs=4) | mat("ui_weather_widget", color=(0.075, 0.12, 0.21), roughness=0.50)
 dock_backplate = box(0.060, 0.00025, 0.016, at=(0, -0.00555, -0.057)) | bevel(all, 0.006, segs=4) | mat("ui_dock_glass", color=(0.11, 0.14, 0.20), roughness=0.35)
