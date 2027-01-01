@@ -28,7 +28,7 @@ jobs:
           if [[ "$base_sha" =~ ^0+$ ]]; then
             # Compare the initial push against Git's empty tree so request files
             # included in a first-ever push are detected as well.
-            base_sha="$(git hash-object -t tree /dev/null)"
+            base_sha="$(git hash-object -t tree -w /dev/null)"
           fi
           mapfile -t requests < <(git diff --name-only "$base_sha" "$PUSH_SHA" | grep -E '^requests/.+[.]json
           if [ "${#requests[@]}" -eq 0 ]; then
