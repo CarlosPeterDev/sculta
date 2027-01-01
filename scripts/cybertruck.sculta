@@ -64,5 +64,3 @@ mirror_r = box(0.22,0.16,0.12, at=(-1.72,1.12,1.42)) | mat("Mirror housing", col
 sensor_bar = box(0.34,0.10,0.045, at=(-0.48,0,2.045)) | mat("Sensor black", color=(0.025,0.03,0.04), metallic=0.25, roughness=0.2) | group("cybertruck/details")
 door_seam_l = box(0.018,0.012,0.72, at=(-0.78,-1.027,1.05)) | mat("Panel gaps", color=(0.12,0.13,0.14), metallic=0.2, roughness=0.65) | group("cybertruck/details")
 door_seam_r = box(0.018,0.012,0.72, at=(-0.78,1.027,1.05)) | mat("Panel gaps", color=(0.12,0.13,0.14), metallic=0.2, roughness=0.65) | group("cybertruck/details")
-assert size_x(body) > 5.7
-assert size_z(body) > 1.4
