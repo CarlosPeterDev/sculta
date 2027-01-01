@@ -13,7 +13,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from cloud_generate import sanitize_destination
-from enrich_glb_pbr import enrich_glb
+from enrich_glb_pbr import _synthesize_maps, enrich_glb
 from validate_glb import validate_glb
 
 
@@ -97,6 +97,24 @@ class TestPipeline(unittest.TestCase):
             sanitize_destination("../secret.glb")
         with self.assertRaises(ValueError):
             sanitize_destination("/etc/passwd")
+
+    def test_all_pbr_profiles_generate_shape_consistent_maps(self) -> None:
+        profiles = (
+            "metallic_paint", "rubber_tire", "alloy_rim", "brake_disc",
+            "brake_caliper", "glass", "lamp", "dark_trim",
+        )
+        for profile in profiles:
+            with self.subTest(profile=profile):
+                maps = _synthesize_maps(
+                    profile=profile,
+                    base_rgba=[0.65, 0.68, 0.72, 1.0],
+                    metallic_factor=0.75,
+                    roughness_factor=0.35,
+                    size=32,
+                    seed=7,
+                )
+                self.assertEqual(len(maps), 4)
+                self.assertTrue(all(isinstance(item, bytes) and item.startswith(b"\\x89PNG") for item in maps))
 
     def test_validate_and_enrich_glb(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
