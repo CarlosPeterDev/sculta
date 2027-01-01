@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Publish a validated Sculta package to a user-configured model repository."""
-import json, os, pathlib, re, shutil, subprocess, sys
+import base64, json, os, pathlib, re, shutil, subprocess, sys
 
 def run(args, cwd=None, env=None):
     return subprocess.run(args, cwd=cwd, env=env, check=True, text=True, capture_output=True).stdout.strip()
