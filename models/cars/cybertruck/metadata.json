@@ -1,9 +1,9 @@
 {
   "schema_version": "1.0",
-  "generated_at_utc": "2027-01-01T17:05:31.713898+00:00",
+  "generated_at_utc": "2027-01-01T17:07:59.214709+00:00",
   "engine": "sculta",
   "sculta_command": "./target/release/sculta",
-  "prompt": "Create a highly detailed, realistic Cybertruck-inspired angular stainless-steel electric pickup truck. Preserve the distinctive faceted wedge silhouette, sharp geometric stainless body panels, sloped panoramic cabin, dark panoramic glass, large all-terrain tires, machined alloy wheels, detailed wheel arches, pickup bed with liner and side rails, continuous white front LED light bar, red rear light bar, mirrors, handles, bumpers and underbody. Use realistic PBR materials and premium automotive proportions. Export a complete multi-part scene as a game-ready GLB with embedded textures and five preview views.",
+  "prompt": "Create a highly detailed, realistic Cybertruck-inspired angular stainless-steel electric pickup truck. Preserve the distinctive faceted wedge silhouette, sharp geometric stainless body panels, sloped panoramic cabin, dark panoramic glass, large all-terrain tires, machined alloy wheels, detailed wheel arches, pickup bed with liner and side rails, continuous white front LED light bar, red rear light bar, mirrors, handles, bumpers and underbody. Use realistic PBR materials and premium automotive proportions. Export a complete multi-part scene as a game-ready GLB with embedded base-color, metallic-roughness, normal and ambient-occlusion textures, plus five preview views.",
   "format": "glb",
   "quality": "high",
   "source_script": "models/cars/cybertruck/cybertruck.sculta",
@@ -39,6 +39,6 @@
     "wheelbase_m": 3.8,
     "scene": "multi-part"
   },
-  "github_run_id": "53170209469",
-  "github_sha": "23e947fa50d4b6e6f85aa5c297fb70f5e4bca3bf"
+  "github_run_id": "53170600907",
+  "github_sha": "007e5fdb99b8595f9b4abd51ae1dc32284c2aee1"
 }
