@@ -28,7 +28,7 @@ on:
           - standard
           - high
       destination:
-        description: "Repository-relative output path (e.g. models/cars/sedan/sedan.glb)"
+        description: "Repository-relative output path (e.g. models/vehicles/cars/sedan/sedan.glb)"
         required: true
         type: string
       script_path:
@@ -173,6 +173,28 @@ jobs:
 
           mkdir -p "../marketplace/$ASSET_DIR"
           cp -a "out/$ASSET_DIR/." "../marketplace/$ASSET_DIR/"
+
+          python3 - "$ASSET_DIR" <<'PY'
+          import json, pathlib, sys
+          asset_dir = pathlib.Path(sys.argv[1])
+          metadata = json.loads((asset_dir / "metadata.json").read_text())
+          index_path = pathlib.Path("catalog/index.json")
+          index = json.loads(index_path.read_text())
+          entry = {
+              "name": metadata["name"],
+              "category": metadata["category"],
+              "subcategory": metadata.get("subcategory"),
+              "path": asset_dir.as_posix(),
+              "format": metadata["format"],
+              "destination": metadata["destination"],
+              "metadata": (asset_dir / "metadata.json").as_posix(),
+              "preview": (asset_dir / "preview/phone.png").as_posix()
+          }
+          models = [m for m in index.get("models", []) if m.get("path") != entry["path"]]
+          models.append(entry)
+          index["models"] = sorted(models, key=lambda m: (m["category"], m["name"].lower()))
+          index_path.write_text(json.dumps(index, indent=2) + "\\n")
+          PY
 
           cd ../marketplace
           git config user.name "sculta-creator[bot]"
