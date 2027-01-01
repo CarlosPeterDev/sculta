@@ -1,55 +1,71 @@
 # Sculta
 
-[![npm version](https://img.shields.io/npm/v/sculta-3d?color=7ae08c&label=npm)](https://www.npmjs.com/package/sculta-3d) [![License: MIT](https://img.shields.io/badge/license-MIT-7ae08c)](LICENSE)
+<p align="center">
+  <strong>Agent-native 3D creation, validation and cloud publishing.</strong><br/>
+  Describe a real object, let an AI agent build it with Sculta, inspect the geometry, render previews, and publish the finished model to a repository you control.
+</p>
 
-**3D modeling for AI agents.** Describe a part in a few lines of text and get a checked 3D model, a preview image and a CAD file. No Blender and no GPU needed.
+<p align="center">
+  <a href="https://github.com/CarlosPeterDev/sculta/actions/workflows/ci.yml"><img src="https://github.com/CarlosPeterDev/sculta/actions/workflows/ci.yml/badge.svg" alt="CI"/></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-7ae08c" alt="MIT License"/></a>
+  <a href="https://www.npmjs.com/package/sculta-3d"><img src="https://img.shields.io/npm/v/sculta-3d?color=7ae08c&label=npm" alt="npm version"/></a>
+</p>
+
+<p align="center">
+  <img src="assets/readme_quad_views.png" alt="Sculta-generated CAD model shown from four angles" width="100%"/>
+</p>
+
+## What is Sculta?
+
+Sculta is a lightweight, headless 3D modeling engine designed to work with AI agents. Agents create models using the Sculta-Pipe language and MCP tools; Sculta builds geometry, checks modeling invariants, exports 3D files and renders previews. The core workflow does not require Blender or a GPU.
+
+**This repository is the creator/engine.** Generated model packages belong in a separate model repository (for example, your own 3D_Models repository). Forking Sculta does not require forking the original marketplace.
+
+## How the platform works
+
+```mermaid
+flowchart TD
+    A["You describe a model"] --> B["AI agent"]
+    B <-->|"MCP tools"| C["Your Sculta fork / engine"]
+    C --> D["Build geometry"]
+    D --> E["Validate mesh + invariants"]
+    E --> F["Render preview + turntable"]
+    F --> G["GitHub Actions artifact"]
+    G --> H{"Marketplace configured?"}
+    H -->|Yes| I["Your model repository"]
+    H -->|No| J["Download artifact from Actions"]
+```
+
+## Choose how to use it
+
+| Mode | What you need | Where files go |
+|---|---|---|
+| Local / desktop | Sculta CLI or npm package; optional MCP client | Your local project |
+| Agent in a cloud VM | Sculta CLI/MCP installed in that VM | VM workspace or attached storage |
+| GitHub cloud generation | A Sculta fork with Actions enabled | Actions artifact; optionally your model repository |
+| Browse the public collection | Open the public [3D Models repository](https://github.com/CarlosPeterDev/3D_Models) | Download from that repository |
+
+> **Important:** GitHub Actions is an on-demand job runner, not an always-on hosted AI agent or persistent MCP endpoint. To keep an agent online continuously, deploy Sculta's HTTP/MCP integration on infrastructure you control. See [cloud/server deployment](docs/how-to/deploy-http-server.md).
+
+## Quick start
+
+With Node.js 18+, run without a global install:
 
 ```bash
 npx -y sculta-3d eval --out flange.glb --render flange.png <<'EOF'
 flange = box(4, 2, 0.4)
   | mat("steel", color=(0.55, 0.68, 0.85), metallic=0.9)
   | cut(cyl(0.5, 1))
-  | cut(cyl(0.25, 1), at=[(-1.4,-0.5,0), (-1.4,0.5,0), (1.4,-0.5,0), (1.4,0.5,0)])
 EOF
 ```
 
-<p align="center">
-  <img src="assets/readme_quad_views.png" alt="A flange with five holes, rendered by Sculta from the front, right, top and an angle" width="100%" />
-</p>
-
-## Why Sculta
-
-- **Made for language models.** Scripts are short, and you pick edges by name (`top_rim`, `vertical`) instead of by number.
-- **Mistakes don't slip through.** Every result is checked for gaps and broken edges. A step that fails is undone, with an error that says why.
-- **The agent can see its work.** Each run reports size, volume and defects as text, and can render a preview image.
-- **Small and portable.** Native programs under 9 MB each, or 3 MB of WebAssembly for Node.js, browsers and edge workers.
-
-In tests of an earlier version with 12 AI models, Sculta scripts passed **95.5%** of tasks within three tries, against 79.1% for Blender's Python API, and took **3.5× fewer tokens** to write. [See all benchmarks](docs/BENCHMARKS.md).
-
-## Install
-
-**With Node.js 18 or newer**, there is nothing to install: use `npx -y sculta-3d`, as above.
-
-**Native program for macOS and Linux** (installs to `~/.local/bin`):
+Native build (Rust 1.82+):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/wrong-nebula/sculta/main/scripts/install.sh | sh
+cargo build --release
 ```
 
-**Native program for Windows** (64-bit Intel or AMD):
-
-```powershell
-irm https://raw.githubusercontent.com/wrong-nebula/sculta/main/scripts/install.ps1 | iex
-```
-
-**From source**, with Rust 1.82 or newer: `cargo build --release`.
-
-> [!WARNING]
-> Only download Sculta from [GitHub Releases](https://github.com/wrong-nebula/sculta/releases), [npm](https://www.npmjs.com/package/sculta-3d) or this repository. Other sites, such as `sculta.cc`, are not ours. See [`SECURITY.md`](SECURITY.md).
-
-## Connect your AI agent
-
-Add Sculta to any MCP client, such as Claude Code, Cursor or Codex:
+Connect an MCP client:
 
 ```json
 {
@@ -62,33 +78,79 @@ Add Sculta to any MCP client, such as Claude Code, Cursor or Codex:
 }
 ```
 
-`--root` keeps the agent's reads and writes inside your project folder.
+The `--root` option confines agent file operations to the chosen project directory. Read [Connect AI agents](docs/how-to/connect-ai-agents.md) for Claude Code, Cursor, Codex and other MCP clients.
 
-Or let your agent do the setup. Paste this into it:
+## What's new in this creator fork
 
-```text
-Run `curl -fsSL https://raw.githubusercontent.com/wrong-nebula/sculta/main/docs/agent-setup.md`, read all of it, and set up Sculta for me.
+- **Request-driven generation:** add one JSON request under `requests/` and push it to `main`; the request workflow detects that changed file and runs the pipeline.
+- **Manual generation:** use **Actions → Generate 3D Model (On-Demand) → Run workflow** to submit a prompt, format, quality preset, output path, script path and optional metadata.
+- **Validation before publishing:** generated packages pass the pipeline's validation before they can be published.
+- **Visual output:** the generation pipeline creates previews and a turntable video when supported by the model pipeline.
+- **Auditable artifacts:** every successful generation uploads the model package and generation summary to the Actions run, even when marketplace publishing has not been configured.
+- **Separate creator and marketplace:** engine code stays in Sculta; finished packages are copied to a separate repository.
+- **Fork-safe publishing:** the destination is configurable. Each fork uses its own `MODEL_MARKETPLACE_REPO` variable and `MODEL_MARKETPLACE_TOKEN` secret.
+
+## Fork Sculta: set it up once
+
+1. **Fork this repository.** You only need to fork Sculta. Do not fork the original `3D_Models` repository unless you specifically want to contribute to that public collection.
+2. **Create your own model repository.** Start from the [3D_Models structure](https://github.com/CarlosPeterDev/3D_Models) so it contains `catalog/index.json` and the model folder layout. Example: `yourname/3D_Models`.
+3. **Enable GitHub Actions** in your Sculta fork (Settings → Actions → General).
+4. **Add a repository variable.** In Settings → Secrets and variables → Actions → Variables, create `MODEL_MARKETPLACE_REPO` with value `YOUR_USERNAME/YOUR_MODEL_REPOSITORY` (owner/repository, not a URL).
+5. **Add a fine-grained token.** Restrict it to only your model repository and grant **Contents: Read and write**. Save it under Settings → Secrets and variables → Actions → Secrets as `MODEL_MARKETPLACE_TOKEN`. Never put the token in a request JSON, README or source file.
+6. **Run a test.** Use Actions → Generate 3D Model (On-Demand), or add one request JSON under `requests/` and push it to `main`. Inspect the workflow artifact and publication result.
+
+### Fork setup diagram
+
+```mermaid
+flowchart LR
+    A["Fork Sculta"] --> B["Create your model repo"]
+    B --> C["Set MODEL_MARKETPLACE_REPO"]
+    C --> D["Add MODEL_MARKETPLACE_TOKEN secret"]
+    D --> E["Connect AI agent via MCP"]
+    E --> F["Generate + validate + render"]
+    F --> G["Publish to your model repo"]
 ```
 
-There is also an [agent skill](skills/sculta/SKILL.md) (`npx skills add wrong-nebula/sculta`), a [guide for agents](AGENTS.md) and a [grammar for local models](grammar/sculta_pipe.gbnf).
+**No marketplace configured?** Generation still runs and the package is available as a downloadable GitHub Actions artifact. Publishing is skipped until the destination variable is configured. If the destination is configured but the token is missing or lacks permission, publishing fails with an actionable error.
 
-## Use the command line
+### Request-driven generation
 
-These commands use the native program. With npm, write `npx -y sculta-3d` instead of `sculta`; every command here except `convert` works there too.
+Add a JSON file under `requests/` using the schema accepted by [scripts/cloud_generate.py](scripts/cloud_generate.py), then commit exactly one changed request JSON per push to `main`. The workflow rejects multiple changed request files in one commit to avoid ambiguous publishing.
+
+Example request shape (check the generator for the exact accepted schema):
+
+```json
+{
+  "prompt": "A realistic handheld smartphone with a metal frame, glass display, camera lenses, buttons and USB-C port",
+  "format": "glb",
+  "quality": "high",
+  "destination": "models/electronics/phones/my-phone/my-phone.glb",
+  "script_path": "models/electronics/phones/my-phone/my-phone.sculta",
+  "metadata": {
+    "category": "electronics",
+    "subcategory": "phones",
+    "description": "A detailed smartphone model"
+  }
+}
+```
+
+Do not put secrets or private data in request files.
+
+## Local command line
 
 ```bash
-sculta spec                                    # the language on one page
-sculta eval --out part.glb part.sculta         # build and check a model
-sculta render --out part.png part.sculta       # preview image
-sculta draw --out part.svg part.sculta         # drawing with dimensions
-sculta lint part.sculta                        # find thin walls, gaps and overlaps
-sculta inspect part.glb                        # measure an existing file
-sculta convert part.glb -o part.step,part.3mf  # convert between formats
+sculta spec
+sculta eval --out part.glb part.sculta
+sculta render --out part.png part.sculta
+sculta draw --out part.svg part.sculta
+sculta lint part.sculta
+sculta inspect part.glb
+sculta convert part.glb -o part.step,part.3mf
 ```
 
-If a script has several parts, add `--scene` to export them all together.
+If a script contains several parts, add `--scene` to export them together.
 
-## Use it in JavaScript
+## JavaScript / WebAssembly
 
 ```bash
 npm install sculta-3d
@@ -102,9 +164,9 @@ const glb = await exportMesh(code, "glb");
 const png = await renderPng(code, 512);
 ```
 
-It has no dependencies. See how to use it in [Cloudflare Workers, edge runtimes and browsers](docs/how-to/embed-wasm-js.md).
+Sculta also supports HTTP deployment and server-side evaluation. See [HTTP, Docker and cloud deployment](docs/how-to/deploy-http-server.md).
 
-## File formats
+## Formats
 
 | Use | Formats |
 |---|---|
@@ -113,38 +175,28 @@ It has no dependencies. See how to use it in [Cloudflare Workers, edge runtimes 
 | CAD and 2D | `.step`, `.dxf`, `.svg` |
 | 3D editors and voxels | `.dae`, `.vox`, `.fbx`, `.blend` |
 
-Most formats can be both read and written. The exceptions:
-
-- `.dxf` and `.svg` are read as flat outlines and turned into solid shapes.
-- Reading `.step` needs `sculta-cad`, a separate tool you build from source.
-- Writing `.fbx` needs Blender, and `.blend` needs it both ways.
-
-See the [full format table](docs/reference/language-and-formats.md#export-and-import-formats).
+Writing FBX and reading/writing BLEND require Blender. Reading STEP requires the separate `sculta-cad` tool. See the [complete format reference](docs/reference/language-and-formats.md#export-and-import-formats).
 
 ## Documentation
 
 - [Build your first part](docs/tutorials/first-part.md)
-- [Connect AI agents](docs/how-to/connect-ai-agents.md), including sandboxes without internet access
-- [Work with units and clean up existing meshes](docs/how-to/units-and-mesh-processing.md)
-- [Run it as a server, in Docker or in the cloud](docs/how-to/deploy-http-server.md)
-- Reference: [language and formats](docs/reference/language-and-formats.md), [command line](docs/reference/cli.md), [MCP, JavaScript and HTTP](docs/reference/apis.md)
-- Background: [why Sculta exists](docs/explanation/why-sculta.md), [architecture](docs/explanation/architecture.md)
+- [Connect AI agents](docs/how-to/connect-ai-agents.md)
+- [Units and mesh processing](docs/how-to/units-and-mesh-processing.md)
+- [Deploy HTTP server / cloud worker](docs/how-to/deploy-http-server.md)
+- [CLI reference](docs/reference/cli.md) · [API reference](docs/reference/apis.md)
+- [Language and formats](docs/reference/language-and-formats.md)
+- [Architecture](docs/explanation/architecture.md) · [Benchmarks](docs/BENCHMARKS.md)
+- [Fork and marketplace setup](docs/FORK_SETUP.md)
 
-**Related tools:** [Clipen](https://github.com/wrong-nebula/clipen) (2D vector CAD), [Hullyeah](https://github.com/wrong-nebula/hullyeah) (retopology and baking), [BoneDry](https://github.com/wrong-nebula/bonedry) (rigging and animation), [Jolteon](https://github.com/wrong-nebula/jolteon) (rendering) and [Planner](https://github.com/wrong-nebula/planner), which [runs them together](examples/goal-planner/README.md).
+## CI and security
 
-## Cloud 3D Creator and marketplace
+CI runs Rust lint/tests, WASM/npm smoke tests, local-path checks, STEP verification and cloud-generation pipeline tests. Publishing workflows use read-only permissions on the Sculta repository; cross-repository writes require a fine-grained token scoped to your model repository.
 
-This fork also hosts an on-demand cloud generation pipeline for AI agents. The creator repository contains the engine integration, generation scripts, validation pipeline and GitHub Actions workflow; finished model packages are published separately to the [3D Models Marketplace](https://github.com/CarlosPeterDev/3D_Models).
-
-- **Creator:** this repository — generation code, scripts, API/MCP integration and CI.
-- **Marketplace:** [CarlosPeterDev/3D_Models](https://github.com/CarlosPeterDev/3D_Models) — finished GLB/GLTF and other model files, previews, metadata and validation reports.
-- **Workflow:** `.github/workflows/generate-3d-model.yml` — runs on demand (or for an explicit request file), generates and validates, renders a Sculta-native turntable MP4, then publishes the package to the marketplace.
-
-To enable cross-repository publishing, add a GitHub Actions secret named `MODEL_MARKETPLACE_TOKEN` in this repository. Use a fine-grained token restricted to `CarlosPeterDev/3D_Models` with **Contents: Read and write** permission. The workflow does not publish generated model packages to this creator repository.
+Review every workflow before enabling it in a fork. Never use a broad classic token when a fine-grained token limited to the destination repository is sufficient.
 
 ## Contributing
 
-Report bugs and suggest features in [GitHub Issues](https://github.com/wrong-nebula/sculta/issues). Pull requests are turned off, and the maintainers make the changes. See the [contributor guide](CONTRIBUTING.md) and the [roadmap](ROADMAP.md).
+Open an issue with a reproducible example, expected behavior and actual behavior. See [CONTRIBUTING.md](CONTRIBUTING.md) and [ROADMAP.md](ROADMAP.md).
 
 ## License
 
