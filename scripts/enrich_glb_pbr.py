@@ -194,14 +194,14 @@ def _classify_material(name: str) -> str:
         return "brake_disc"
     if "caliper" in n:
         return "brake_caliper"
-    if any(k in n for k in ("rim", "alloy", "wheel", "spoke", "hub", "lug")):
-        return "alloy_rim"
     if any(k in n for k in ("headlight", "drl", "taillight", "led", "lamp", "light")):
         return "lamp"
     if any(k in n for k in ("glass", "windshield", "window", "sunroof", "glazing")):
         return "glass"
-    if any(k in n for k in ("paint", "body", "hood", "door", "fender", "bumper", "spoiler", "mirror_cap", "roof_arch")):
+    if any(k in n for k in ("paint", "body", "hood", "door", "fender", "bumper", "spoiler", "mirror_cap", "roof_arch", "stainless", "cabin")):
         return "metallic_paint"
+    if any(k in n for k in ("rim", "alloy", "wheel", "spoke", "hub", "lug")):
+        return "alloy_rim"
     return "dark_trim"
 
 
@@ -284,7 +284,7 @@ def _synthesize_maps(
         height = 0.2 * grain
         albedo_mod = (0.97 + 0.04 * grain)[..., None]
         rough = np.clip(0.28 + 0.05 * grain, 0.18, 0.45)
-        metal = np.clip(0.65, 0.4, 0.9)
+        metal = np.full((size, size), 0.65, dtype=np.float32)
         ao = np.clip(0.95 + 0.03 * grain, 0.88, 1.0)
         normal_strength = 0.8
 
@@ -312,7 +312,7 @@ def _synthesize_maps(
         height = 0.22 * stipple + 0.18 * weave
         albedo_mod = (0.95 + 0.06 * weave + 0.03 * stipple)[..., None]
         rough = np.clip(roughness_factor + 0.06 * stipple + 0.04 * weave, 0.35, 0.92)
-        metal = np.clip(metallic_factor, 0.0, 0.4)
+        metal = np.full((size, size), np.clip(metallic_factor, 0.0, 0.4), dtype=np.float32)
         ao = np.clip(0.92 + 0.06 * weave, 0.78, 1.0)
         normal_strength = 1.4
 
