@@ -87,13 +87,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y blender python3-numpy python3-pil
-          blender --background --factory-startup --python-expr "import sys; print('BLENDER_PYTHON=' + sys.version); print('BLENDER_EXECUTABLE=' + sys.executable)"
-          BLENDER_PY=$(blender --background --factory-startup --python-expr "import sys; print(sys.executable)" 2>/dev/null | grep '^/.*python' | tail -n 1 || true)
-          if [ -n "$BLENDER_PY" ]; then
-            "$BLENDER_PY" -m ensurepip --upgrade || true
-            "$BLENDER_PY" -m pip install --upgrade pip numpy
-          fi
-          blender --version
+          blender --background --factory-startup --python-expr "import sys; print('Blender Python:', sys.version); import numpy; print('NumPy:', numpy.__version__)"
 
       - name: Install pure-CPU PBR texture & validation dependencies
         run: |
@@ -132,6 +126,7 @@ jobs:
           REQUEST_FILE: ${{ steps.detect.outputs.request_file }}
         run: |
           set -euo pipefail
+          export PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}"
           mkdir -p out
           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             # Pass user-controlled values through environment variables, never interpolate
