@@ -8,9 +8,16 @@ body_profile = [
 body = extrude2d(body_profile, -1.02, 1.02) | rot(90,0,0) | mat("Brushed stainless steel", color=(0.66,0.69,0.72), metallic=0.88, roughness=0.24) | scale(0.94,0.88,0.92) | group("cybertruck/body", pivot="base")
 windshield_profile = [(-2.38,1.36),(-1.58,1.98),(-1.42,1.98),(-2.15,1.36)]
 windshield = extrude2d(windshield_profile, -0.83, 0.83) | rot(90,0,0) | move(0,0,0.015) | mat("Smoked glass", color=(0.025,0.045,0.065), metallic=0.22, roughness=0.12) | scale(0.94,0.88,0.92) | group("cybertruck/glass")
-side_glass_profile = [(-1.48,1.93),(-0.10,1.93),(0.58,1.38),(-1.95,1.38)]
-left_glass = extrude2d(side_glass_profile, -0.025, 0.025) | rot(90,0,0) | move(0,-1.035,0) | mat("Side glass", color=(0.018,0.032,0.05), metallic=0.18, roughness=0.14) | scale(0.94,0.88,0.92) | group("cybertruck/glass")
-right_glass = extrude2d(side_glass_profile, -0.025, 0.025) | rot(90,0,0) | move(0,1.035,0) | mat("Side glass", color=(0.018,0.032,0.05), metallic=0.18, roughness=0.14) | scale(0.94,0.88,0.92) | group("cybertruck/glass")
+# Separate front and rear side glazing with a visible structural B-pillar.
+front_side_window = [(-1.46,1.91),(-0.67,1.91),(-0.20,1.43),(-1.92,1.43)]
+rear_side_window = [(-0.57,1.91),(-0.10,1.91),(0.50,1.43),(-0.12,1.43)]
+left_front_glass = extrude2d(front_side_window, -0.025, 0.025) | rot(90,0,0) | move(0,-1.035,0) | mat("Side glass", color=(0.018,0.032,0.05), metallic=0.18, roughness=0.14) | scale(0.94,0.88,0.92) | group("cybertruck/glass")
+right_front_glass = extrude2d(front_side_window, -0.025, 0.025) | rot(90,0,0) | move(0,1.035,0) | mat("Side glass", color=(0.018,0.032,0.05), metallic=0.18, roughness=0.14) | scale(0.94,0.88,0.92) | group("cybertruck/glass")
+left_rear_glass = extrude2d(rear_side_window, -0.025, 0.025) | rot(90,0,0) | move(0,-1.035,0) | mat("Side glass", color=(0.018,0.032,0.05), metallic=0.18, roughness=0.14) | scale(0.94,0.88,0.92) | group("cybertruck/glass")
+right_rear_glass = extrude2d(rear_side_window, -0.025, 0.025) | rot(90,0,0) | move(0,1.035,0) | mat("Side glass", color=(0.018,0.032,0.05), metallic=0.18, roughness=0.14) | scale(0.94,0.88,0.92) | group("cybertruck/glass")
+# Dark B-pillars and flush door handles make the four-door cabin readable.
+b_pillar_l = box(0.075,0.035,0.52, at=(-0.61,-1.048,1.67)) | mat("Dark titanium", color=(0.025,0.032,0.04), metallic=0.42, roughness=0.3) | scale(0.94,0.88,0.92) | group("cybertruck/glass")
+b_pillar_r = box(0.075,0.035,0.52, at=(-0.61,1.048,1.67)) | mat("Dark titanium", color=(0.025,0.032,0.04), metallic=0.42, roughness=0.3) | scale(0.94,0.88,0.92) | group("cybertruck/glass")
 chassis = box(5.55,1.72,0.28, at=(0,0,0.48)) | mat("Graphite underbody", color=(0.055,0.065,0.075), metallic=0.55, roughness=0.48) | scale(0.94,0.88,0.92) | group("cybertruck/chassis")
 front_bumper = box(0.22,2.05,0.22, at=(-2.94,0,0.63)) | mat("Dark titanium", color=(0.09,0.105,0.12), metallic=0.72, roughness=0.32) | scale(0.94,0.88,0.92) | group("cybertruck/trim")
 rear_bumper = box(0.22,2.05,0.22, at=(2.94,0,0.63)) | mat("Dark titanium", color=(0.09,0.105,0.12), metallic=0.72, roughness=0.32) | scale(0.94,0.88,0.92) | group("cybertruck/trim")
@@ -64,3 +71,9 @@ mirror_r = box(0.22,0.16,0.12, at=(-1.72,1.12,1.42)) | mat("Mirror housing", col
 sensor_bar = box(0.34,0.10,0.045, at=(-0.48,0,2.045)) | mat("Sensor black", color=(0.025,0.03,0.04), metallic=0.25, roughness=0.2) | scale(0.94,0.88,0.92) | group("cybertruck/details")
 door_seam_l = box(0.018,0.012,0.72, at=(-0.78,-1.027,1.05)) | mat("Panel gaps", color=(0.12,0.13,0.14), metallic=0.2, roughness=0.65) | scale(0.94,0.88,0.92) | group("cybertruck/details")
 door_seam_r = box(0.018,0.012,0.72, at=(-0.78,1.027,1.05)) | mat("Panel gaps", color=(0.12,0.13,0.14), metallic=0.2, roughness=0.65) | scale(0.94,0.88,0.92) | group("cybertruck/details")
+rear_door_seam_l = box(0.018,0.012,0.70, at=(0.28,-1.027,1.04)) | mat("Panel gaps", color=(0.12,0.13,0.14), metallic=0.2, roughness=0.65) | scale(0.94,0.88,0.92) | group("cybertruck/details")
+rear_door_seam_r = box(0.018,0.012,0.70, at=(0.28,1.027,1.04)) | mat("Panel gaps", color=(0.12,0.13,0.14), metallic=0.2, roughness=0.65) | scale(0.94,0.88,0.92) | group("cybertruck/details")
+handle_front_l = box(0.22,0.018,0.025, at=(-0.48,-1.043,1.16)) | mat("Dark titanium", color=(0.10,0.11,0.12), metallic=0.65, roughness=0.28) | scale(0.94,0.88,0.92) | group("cybertruck/details")
+handle_front_r = box(0.22,0.018,0.025, at=(-0.48,1.043,1.16)) | mat("Dark titanium", color=(0.10,0.11,0.12), metallic=0.65, roughness=0.28) | scale(0.94,0.88,0.92) | group("cybertruck/details")
+handle_rear_l = box(0.22,0.018,0.025, at=(0.48,-1.043,1.16)) | mat("Dark titanium", color=(0.10,0.11,0.12), metallic=0.65, roughness=0.28) | scale(0.94,0.88,0.92) | group("cybertruck/details")
+handle_rear_r = box(0.22,0.018,0.025, at=(0.48,1.043,1.16)) | mat("Dark titanium", color=(0.10,0.11,0.12), metallic=0.65, roughness=0.28) | scale(0.94,0.88,0.92) | group("cybertruck/details")
