@@ -293,11 +293,15 @@ def main() -> int:
     validation_path = asset_dir / "validation.json"
     validation_path.write_text(json.dumps(validation, indent=2) + "\n", encoding="utf-8")
 
+    destination_parts = dest_rel.parts
+    inferred_category = destination_parts[1] if len(destination_parts) > 1 and destination_parts[0] == "models" else "uncategorized"
+    inferred_subcategory = destination_parts[2] if len(destination_parts) > 2 and destination_parts[0] == "models" else None
+
     metadata = {
         "schema_version": "1.1",
         "name": out_model_path.stem.replace("-", " ").title(),
-        "category": req["metadata"].get("category", "uncategorized"),
-        "subcategory": req["metadata"].get("subcategory"),
+        "category": req["metadata"].get("category") or inferred_category,
+        "subcategory": req["metadata"].get("subcategory") or inferred_subcategory,
         "license": "See package README; asset-specific license must be confirmed.",
         "generated_at_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
         "engine": "sculta",
