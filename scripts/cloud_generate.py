@@ -319,7 +319,7 @@ def main() -> int:
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>""" + metadata["name"] + """ — 3D Viewer</title>
+  <title>MODEL_NAME — 3D Viewer</title>
   <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
   <style>
     * { box-sizing: border-box; }
@@ -334,13 +334,13 @@ def main() -> int:
 </head>
 <body>
   <main>
-    <header><h1>""" + metadata["name"] + """</h1><p>Native Sculta model · GLB · Metric units</p></header>
-    <model-viewer src="./""" + out_model_path.name + """" camera-controls auto-rotate shadow-intensity="1" exposure="1" environment-image="neutral" interaction-prompt="auto" loading="eager" ar></model-viewer>
+    <header><h1>MODEL_NAME</h1><p>Native Sculta model · GLB · Metric units</p></header>
+    <model-viewer src="./MODEL_FILE" camera-controls auto-rotate shadow-intensity="1" exposure="1" environment-image="neutral" interaction-prompt="auto" loading="eager" ar></model-viewer>
     <footer>Independent procedural fan interpretation. Not an official manufacturer asset.</footer>
   </main>
 </body>
 </html>
-"""
+""".replace("MODEL_NAME", metadata["name"]).replace("MODEL_FILE", out_model_path.name)
     (asset_dir / "viewer.html").write_text(viewer_html, encoding="utf-8")
 
     metadata_path = asset_dir / "metadata.json"
