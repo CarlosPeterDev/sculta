@@ -24,7 +24,7 @@ def main():
     source = pathlib.Path("out") / asset
     if not source.is_dir() or not (source / "metadata.json").is_file():
         raise SystemExit(f"Generated package is incomplete: {source}")
-    auth = subprocess.run(["bash", "-lc", "printf 'x-access-token:%s' \"$TOKEN\" | base64 -w0"], env={**os.environ, "TOKEN": token}, check=True, text=True, capture_output=True).stdout.strip()
+    auth = base64.b64encode(f"x-access-token:{token}".encode()).decode()
     env = {**os.environ, "GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "http.https://github.com/.extraheader", "GIT_CONFIG_VALUE_0": f"AUTHORIZATION: basic {auth}"}
     marketplace = pathlib.Path("../marketplace")
     run(["git", "clone", "--depth", "1", f"https://github.com/{repo}.git", str(marketplace)], env=env)
