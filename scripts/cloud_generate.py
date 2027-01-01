@@ -150,6 +150,121 @@ def render_previews(
     return generated
 
 
+def run_blender_generation(
+    req: dict[str, Any],
+    args: argparse.Namespace,
+    script_file: Path,
+    dest_rel: Path,
+    out_model_path: Path,
+    asset_dir: Path,
+    preview_dir: Path,
+) -> int:
+    """Generate a Blender-authored asset and mobile-first studio previews."""
+    asset_dir.mkdir(parents=True, exist_ok=True)
+    preview_dir.mkdir(parents=True, exist_ok=True)
+    saved_script = asset_dir / f"{out_model_path.stem}_blender.py"
+    saved_script.write_text(script_file.read_text(encoding="utf-8"), encoding="utf-8")
+
+    blender = os.environ.get("BLENDER_BIN", "blender")
+    cmd = [
+        blender, "--background", "--factory-startup",
+        "--python", str(script_file),
+        "--",
+        "--output", str(out_model_path),
+        "--preview-dir", str(preview_dir),
+        "--quality", req["quality"],
+    ]
+    proc = run_cmd(cmd)
+    if proc.returncode != 0 or not out_model_path.exists():
+        raise RuntimeError(
+            f"Blender generation failed (exit {proc.returncode}); GLB was not produced."
+        )
+
+    previews = [
+        f"preview/{name}.png"
+        for name in ("phone", "iso", "front", "side", "rear")
+        if (preview_dir / f"{name}.png").is_file()
+    ]
+    required_previews = {"phone.png", "iso.png", "front.png", "side.png", "rear.png"}
+    missing_previews = sorted(name for name in required_previews if not (preview_dir / name).is_file())
+    if missing_previews:
+        raise RuntimeError(f"Blender preview generation incomplete: {missing_previews}")
+
+    validation = validate_glb(out_model_path)
+    validation["path"] = str(dest_rel).replace("\\", "/")
+    # A syntactically valid but visually empty GLB is not acceptable for this vehicle asset.
+    if validation.get("meshes", 0) < 35:
+        validation.setdefault("errors", []).append("Vehicle mesh count below the Cybertruck quality gate")
+    if validation.get("triangles", 0) < 20000:
+        validation.setdefault("errors", []).append("Triangle count below the Cybertruck detail gate")
+    if validation.get("textures", 0) < 1 or validation.get("images", 0) < 1:
+        validation.setdefault("errors", []).append("Expected embedded image-based PBR textures are missing")
+    validation["valid"] = not validation.get("errors")
+
+    validation_path = asset_dir / "validation.json"
+    validation_path.write_text(json.dumps(validation, indent=2) + "\n", encoding="utf-8")
+
+    viewer_html = f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090d13"><title>Cybertruck · Interactive 3D</title>
+<script type="module" src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"></script>
+<style>
+*{{box-sizing:border-box}}html,body{{margin:0;width:100%;height:100%;background:#090d13;color:#eef3f8;font-family:system-ui,-apple-system,sans-serif;overflow:hidden}}
+main{{height:100dvh;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 42%,#283544 0%,#111a25 48%,#090d13 100%);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}}
+header{{padding:20px 20px 10px;z-index:2}}.eyebrow{{font-size:10px;letter-spacing:.25em;color:#9fb2c7}}h1{{font-size:23px;letter-spacing:.08em;margin:5px 0 0;font-weight:650}}.sub{{font-size:12px;color:#9aa9b8;margin-top:4px}}
+model-viewer{{width:100%;height:100%;flex:1;--poster-color:transparent;background:transparent;touch-action:pan-y}}
+footer{{padding:12px 20px 22px;text-align:center;color:#9aa9b8;font-size:11px;letter-spacing:.06em}}
+</style></head>
+<body><main><header><div class="eyebrow">ELECTRIC PICKUP · DIGITAL MODEL</div><h1>CYBERTRUCK</h1><div class="sub">Drag to orbit · Pinch to zoom · Two fingers to pan</div></header>
+<model-viewer src="{out_model_path.name}" camera-controls auto-rotate rotation-per-second="12deg" shadow-intensity="1.1" exposure="1.05" environment-image="neutral" interaction-prompt="none" camera-orbit="35deg 72deg 7.5m" min-camera-orbit="auto auto 4m" max-camera-orbit="auto auto 14m" alt="Interactive Cybertruck-inspired 3D vehicle model"></model-viewer>
+<footer>INTERACTIVE 3D VIEW · OPTIMIZED FOR MOBILE</footer></main></body></html>
+"""
+    (asset_dir / "viewer.html").write_text(viewer_html, encoding="utf-8")
+
+    metadata = {
+        "schema_version": "1.1",
+        "generated_at_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
+        "engine": "blender-procedural",
+        "prompt": req["prompt"],
+        "format": req["format"],
+        "quality": req["quality"],
+        "source_script": req["script_path"],
+        "destination": str(dest_rel).replace("\\", "/"),
+        "previews": previews,
+        "viewer": str(dest_rel.parent / "viewer.html").replace("\\", "/"),
+        "validation_summary": {
+            "valid": validation.get("valid", False),
+            "size_bytes": validation.get("size_bytes", 0),
+            "triangles": validation.get("triangles"),
+            "vertices": validation.get("vertices"),
+            "materials": validation.get("materials"),
+            "textures": validation.get("textures"),
+            "dimensions_m": validation.get("dimensions_m"),
+        },
+        "custom_metadata": req["metadata"],
+        "github_run_id": os.environ.get("GITHUB_RUN_ID"),
+        "github_sha": os.environ.get("GITHUB_SHA"),
+    }
+    (asset_dir / "metadata.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
+
+    summary = {
+        "status": "success" if validation.get("valid") else "validation_failed",
+        "destination": str(dest_rel).replace("\\", "/"),
+        "asset_dir": str(dest_rel.parent).replace("\\", "/"),
+        "metadata_path": str(dest_rel.parent / "metadata.json").replace("\\", "/"),
+        "validation_path": str(dest_rel.parent / "validation.json").replace("\\", "/"),
+        "previews": [str(dest_rel.parent / p).replace("\\", "/") for p in previews],
+        "validation": validation,
+    }
+    if args.summary_json:
+        args.summary_json.parent.mkdir(parents=True, exist_ok=True)
+        args.summary_json.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(summary, indent=2))
+    return 0 if validation.get("valid") else 1
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Sculta cloud 3D model generator")
     parser.add_argument("--request-file", default=None)
@@ -177,14 +292,20 @@ def main() -> int:
     script_file = Path(req["script_path"])
     if not script_file.exists():
         raise FileNotFoundError(f"Sculta script not found: {script_file}")
-    script_text = script_file.read_text(encoding="utf-8")
-
     dest_rel: Path = req["destination"]
     out_model_path = args.output_root / dest_rel
     asset_dir = out_model_path.parent
     preview_dir = asset_dir / "preview"
     asset_dir.mkdir(parents=True, exist_ok=True)
 
+    if req["metadata"].get("engine") == "blender":
+        if req["format"] != "glb":
+            raise ValueError("The Blender vehicle generator currently exports GLB only.")
+        return run_blender_generation(
+            req, args, script_file, dest_rel, out_model_path, asset_dir, preview_dir
+        )
+
+    script_text = script_file.read_text(encoding="utf-8")
     sculta_cmd = resolve_sculta_bin(args.sculta_bin)
     raw_model_path = out_model_path.with_name(f".raw_{out_model_path.name}")
 
