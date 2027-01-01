@@ -132,6 +132,16 @@ See the [full format table](docs/reference/language-and-formats.md#export-and-im
 
 **Related tools:** [Clipen](https://github.com/wrong-nebula/clipen) (2D vector CAD), [Hullyeah](https://github.com/wrong-nebula/hullyeah) (retopology and baking), [BoneDry](https://github.com/wrong-nebula/bonedry) (rigging and animation), [Jolteon](https://github.com/wrong-nebula/jolteon) (rendering) and [Planner](https://github.com/wrong-nebula/planner), which [runs them together](examples/goal-planner/README.md).
 
+## Cloud 3D Creator and marketplace
+
+This fork also hosts an on-demand cloud generation pipeline for AI agents. The creator repository contains the engine integration, generation scripts, validation pipeline and GitHub Actions workflow; finished model packages are published separately to the [3D Models Marketplace](https://github.com/CarlosPeterDev/3D_Models).
+
+- **Creator:** this repository — generation code, scripts, API/MCP integration and CI.
+- **Marketplace:** [CarlosPeterDev/3D_Models](https://github.com/CarlosPeterDev/3D_Models) — finished GLB/GLTF and other model files, previews, metadata and validation reports.
+- **Workflow:** `.github/workflows/generate-3d-model.yml` — runs only on demand (or for an explicit request file), generates and validates, then publishes the package to the marketplace.
+
+To enable cross-repository publishing, add a GitHub Actions secret named `MODEL_MARKETPLACE_TOKEN` in this repository. Use a fine-grained token restricted to `CarlosPeterDev/3D_Models` with **Contents: Read and write** permission. The workflow does not publish generated model packages to this creator repository.
+
 ## Contributing
 
 Report bugs and suggest features in [GitHub Issues](https://github.com/wrong-nebula/sculta/issues). Pull requests are turned off, and the maintainers make the changes. See the [contributor guide](CONTRIBUTING.md) and the [roadmap](ROADMAP.md).
