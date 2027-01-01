@@ -5,8 +5,7 @@
 # Height: ~1.44 m (Z:  0.00 ground to  1.44 roof crown)
 # Wheelbase: 2.88 m (front X=+1.44, rear X=-1.44)
 
-def _station(xr, xf, hw, cr, cf):
-    return [
+def _station(xr, xf, hw, cr, cf) = [
         (xr, -hw + cr),
         (xr + cr * 0.35, -hw + cr * 0.35),
         (xr + cr, -hw),
