@@ -225,6 +225,10 @@ footer{{padding:12px 20px 22px;text-align:center;color:#9aa9b8;font-size:11px;le
 
     metadata = {
         "schema_version": "1.1",
+        "name": out_model_path.stem.replace("-", " ").title(),
+        "category": req["metadata"].get("category", "uncategorized"),
+        "subcategory": req["metadata"].get("subcategory"),
+        "license": "See package README; asset-specific license must be confirmed.",
         "generated_at_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
         "engine": "blender-procedural",
         "prompt": req["prompt"],
