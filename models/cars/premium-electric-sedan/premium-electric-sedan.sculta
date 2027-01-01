@@ -1,0 +1,180 @@
+# Premium Electric Sports Sedan (Tesla-inspired aerodynamic fastback)
+# Units: meters (Z-up in Sculta, exported Y-up in glTF 2.0 GLB)
+# Length: ~4.72 m (X: -2.36 rear to +2.36 front)
+# Width:  ~1.92 m (Y: -0.96 right to +0.96 left)
+# Height: ~1.44 m (Z:  0.00 ground to  1.44 roof crown)
+# Wheelbase: 2.88 m (front X=+1.44, rear X=-1.44)
+
+def _station(xr, xf, hw, cr, cf):
+    return [
+        (xr, -hw + cr),
+        (xr + cr * 0.35, -hw + cr * 0.35),
+        (xr + cr, -hw),
+        (xf - cf, -hw),
+        (xf - cf * 0.35, -hw + cf * 0.35),
+        (xf, -hw + cf),
+        (xf, hw - cf),
+        (xf - cf * 0.35, hw - cf * 0.35),
+        (xf - cf, hw),
+        (xr + cr, hw),
+        (xr + cr * 0.35, hw - cr * 0.35),
+        (xr, hw - cr),
+    ]
+
+# --- 1. Sculpted Aerodynamic Lower Body (metallic pearl clear-coat) ---
+body_lower = loft([
+    (0.16, _station(-2.06, 2.18, 0.85, 0.24, 0.28)),
+    (0.24, _station(-2.22, 2.30, 0.90, 0.24, 0.30)),
+    (0.36, _station(-2.30, 2.35, 0.94, 0.22, 0.30)),
+    (0.50, _station(-2.33, 2.36, 0.96, 0.22, 0.32)),
+    (0.64, _station(-2.29, 2.26, 0.94, 0.24, 0.34)),
+    (0.76, _station(-2.24, 1.94, 0.91, 0.25, 0.36)),
+    (0.87, _station(-2.14, 1.28, 0.88, 0.26, 0.34)),
+], segs=24) | mat("metallic_paint_pearl", color=(0.86, 0.88, 0.91), metallic=0.82, roughness=0.16)
+
+# --- 2. Sculpted Fastback Cabin Shell & Pillars ---
+body_cabin = loft([
+    (0.85, _station(-1.82, 0.96, 0.82, 0.20, 0.22)),
+    (1.02, _station(-1.58, 0.72, 0.76, 0.20, 0.22)),
+    (1.22, _station(-1.20, 0.38, 0.68, 0.20, 0.20)),
+    (1.37, _station(-0.84, 0.08, 0.61, 0.18, 0.18)),
+    (1.44, _station(-0.56, -0.06, 0.54, 0.16, 0.16)),
+], segs=24) | mat("glass_tinted_roof", color=(0.06, 0.08, 0.12), metallic=0.10, roughness=0.04, transmission=0.70, ior=1.52, alpha=0.88)
+
+# --- 3. Body-Color Roof Side Rails / Cantrails ---
+_rail_l = box(1.56, 0.07, 0.045, at=(-0.44, 0.60, 1.37)) | rot(0, 7, 0)
+_rail_r = box(1.56, 0.07, 0.045, at=(-0.44, -0.60, 1.37)) | rot(0, 7, 0)
+roof_rails = union([_rail_l, _rail_r]) | mat("metallic_paint_pearl", color=(0.86, 0.88, 0.91), metallic=0.82, roughness=0.16)
+
+# --- 4. Integrated Rear Ducktail Lip Spoiler ---
+rear_spoiler = box(0.18, 1.32, 0.055, at=(-2.12, 0.0, 0.89)) | rot(0, -14, 0) | bevel(all, 0.018, segs=3) | mat("dark_trim_carbon", color=(0.09, 0.10, 0.12), metallic=0.25, roughness=0.32)
+
+# --- 5. Flat EV Underbody Battery Skid Plate ---
+underbody = box(3.80, 1.56, 0.04, at=(0.02, 0.0, 0.145)) | mat("dark_trim_underbody", color=(0.08, 0.08, 0.09), metallic=0.15, roughness=0.78)
+
+# --- 6. Front Aero Splitter & Lower Cooling Intake ---
+front_splitter = box(0.32, 1.72, 0.045, at=(2.22, 0.0, 0.175)) | bevel(all, 0.015, segs=2) | mat("dark_trim_splitter", color=(0.08, 0.09, 0.11), metallic=0.20, roughness=0.52)
+front_intake = box(0.14, 1.18, 0.14, at=(2.28, 0.0, 0.285)) | mat("dark_trim_grille", color=(0.06, 0.06, 0.07), metallic=0.15, roughness=0.68)
+
+# --- 7. Rear Aero Diffuser & Vertical Strakes ---
+rear_diffuser = box(0.28, 1.48, 0.16, at=(-2.20, 0.0, 0.23)) | mat("dark_trim_diffuser", color=(0.08, 0.08, 0.10), metallic=0.22, roughness=0.55)
+_strakes = [box(0.24, 0.025, 0.13, at=(-2.23, sy, 0.22)) for sy in [-0.52, -0.26, 0.0, 0.26, 0.52]]
+diffuser_strakes = union(_strakes) | mat("dark_trim_diffuser", color=(0.08, 0.08, 0.10), metallic=0.22, roughness=0.55)
+
+# --- 8. Side Rocker Skirts (dark aero blades) ---
+_skirt_l = box(2.26, 0.07, 0.075, at=(0.0, 0.935, 0.195)) | bevel(all, 0.012, segs=2)
+_skirt_r = box(2.26, 0.07, 0.075, at=(0.0, -0.935, 0.195)) | bevel(all, 0.012, segs=2)
+side_skirts = union([_skirt_l, _skirt_r]) | mat("dark_trim_skirt", color=(0.09, 0.09, 0.11), metallic=0.20, roughness=0.58)
+
+# --- 9. Wheel Arch Trim Lips (flared fenders) ---
+def _arch(wx, wy):
+    return torus(0.39, 0.036, segs=36, rings=14) | rot(90, 0, 0) | move(wx, wy, 0.34)
+
+wheel_arches = union([
+    _arch(1.44, 0.91),
+    _arch(1.44, -0.91),
+    _arch(-1.44, 0.91),
+    _arch(-1.44, -0.91),
+]) | mat("metallic_paint_pearl", color=(0.86, 0.88, 0.91), metallic=0.82, roughness=0.16)
+
+# --- 10. Flush Door Handles (front & rear, left & right) ---
+door_handles = union([
+    box(0.16, 0.025, 0.026, at=(0.14, 0.955, 0.72)),
+    box(0.16, 0.025, 0.026, at=(-0.78, 0.955, 0.74)),
+    box(0.16, 0.025, 0.026, at=(0.14, -0.955, 0.72)),
+    box(0.16, 0.025, 0.026, at=(-0.78, -0.955, 0.74)),
+]) | mat("dark_trim_handle", color=(0.10, 0.11, 0.13), metallic=0.65, roughness=0.28)
+
+# --- 11. Subtle Door Panel Gap Seams ---
+door_seams = union([
+    box(0.012, 0.018, 0.54, at=(0.86, 0.952, 0.58)),
+    box(0.012, 0.018, 0.56, at=(-0.08, 0.952, 0.59)),
+    box(0.012, 0.018, 0.50, at=(-1.02, 0.946, 0.61)),
+    box(0.012, 0.018, 0.54, at=(0.86, -0.952, 0.58)),
+    box(0.012, 0.018, 0.56, at=(-0.08, -0.952, 0.59)),
+    box(0.012, 0.018, 0.50, at=(-1.02, -0.946, 0.61)),
+]) | mat("dark_trim_seam", color=(0.04, 0.04, 0.05), metallic=0.05, roughness=0.85)
+
+# --- 12. Aerodynamic Side Mirrors (stalks + painted caps) ---
+_stalk_l = box(0.12, 0.14, 0.032, at=(0.74, 0.94, 0.87))
+_stalk_r = box(0.12, 0.14, 0.032, at=(0.74, -0.94, 0.87))
+mirror_stalks = union([_stalk_l, _stalk_r]) | mat("dark_trim_mirror", color=(0.08, 0.09, 0.11), metallic=0.25, roughness=0.45)
+
+_cap_l = box(0.19, 0.15, 0.095, at=(0.71, 1.03, 0.905)) | bevel(all, 0.032, segs=3)
+_cap_r = box(0.19, 0.15, 0.095, at=(0.71, -1.03, 0.905)) | bevel(all, 0.032, segs=3)
+mirror_caps = union([_cap_l, _cap_r]) | mat("metallic_paint_pearl", color=(0.86, 0.88, 0.91), metallic=0.82, roughness=0.16)
+
+# --- 13. Front Fender Side-Repeater Camera Pods ---
+camera_pods = union([
+    box(0.13, 0.032, 0.042, at=(1.04, 0.952, 0.69)),
+    box(0.13, 0.032, 0.042, at=(1.04, -0.952, 0.69)),
+]) | mat("dark_trim_camera", color=(0.08, 0.08, 0.10), metallic=0.40, roughness=0.32)
+
+# --- 14. Dual-Element LED Headlights (housings + white DRL blades) ---
+headlight_housings = union([
+    box(0.24, 0.34, 0.085, at=(2.18, 0.63, 0.62)) | rot(0, 14, -18),
+    box(0.24, 0.34, 0.085, at=(2.18, -0.63, 0.62)) | rot(0, 14, 18),
+]) | mat("dark_trim_housing", color=(0.05, 0.05, 0.07), metallic=0.30, roughness=0.22)
+
+headlight_drls = union([
+    box(0.18, 0.28, 0.032, at=(2.24, 0.63, 0.625)) | rot(0, 14, -18),
+    box(0.18, 0.28, 0.032, at=(2.24, -0.63, 0.625)) | rot(0, 14, 18),
+]) | mat("headlight_drl_led", color=(0.95, 0.98, 1.0), metallic=0.05, roughness=0.08, emissive=(0.92, 0.97, 1.0), emissive_strength=3.5)
+
+# --- 15. Full-Width Smoked Rear Taillight Bar ---
+taillight_housing = box(0.11, 1.54, 0.075, at=(-2.26, 0.0, 0.72)) | mat("dark_trim_housing", color=(0.05, 0.05, 0.06), metallic=0.25, roughness=0.18)
+taillight_leds = union([
+    box(0.06, 1.48, 0.024, at=(-2.30, 0.0, 0.72)),
+    box(0.06, 0.28, 0.048, at=(-2.295, 0.61, 0.725)),
+    box(0.06, 0.28, 0.048, at=(-2.295, -0.61, 0.725)),
+]) | mat("taillight_led_red", color=(0.92, 0.08, 0.06), metallic=0.05, roughness=0.10, emissive=(1.0, 0.10, 0.06), emissive_strength=3.2)
+
+# --- 16. Detailed Wheels (4x Tires, 10-Spoke Alloy Rims, Rotors, Calipers) ---
+def _make_tire(wx, wy):
+    _outer = torus(0.295, 0.052, segs=40, rings=16) | rot(90, 0, 0) | move(wx, wy, 0.34)
+    _carcass = cyl(0.335, 0.24, segs=40, axis=y, at=(wx, wy, 0.34))
+    return _carcass | cut(cyl(0.242, 0.28, segs=40, axis=y, at=(wx, wy, 0.34)))
+
+def _make_rim(wx, wy):
+    _barrel = cyl(0.245, 0.20, segs=36, axis=y, at=(wx, wy, 0.34)) | cut(cyl(0.220, 0.24, segs=36, axis=y, at=(wx, wy, 0.34)))
+    _hub = cyl(0.062, 0.14, segs=24, axis=y, at=(wx, wy, 0.34))
+    _sign = 1 if wy > 0 else -1
+    _spoke_y = wy + _sign * 0.075
+    _spokes = [box(0.41, 0.028, 0.024, at=(0, 0, 0)) | rot(0, i * 36, 0) | move(wx, _spoke_y, 0.34) for i in range(5)]
+    return union([_barrel, _hub] + _spokes)
+
+def _make_rotor(wx, wy):
+    _sign = 1 if wy > 0 else -1
+    return cyl(0.185, 0.032, segs=32, axis=y, at=(wx, wy - _sign * 0.02, 0.34))
+
+def _make_caliper(wx, wy):
+    _sign = 1 if wy > 0 else -1
+    return box(0.095, 0.068, 0.155, at=(wx - 0.125, wy - _sign * 0.015, 0.365)) | bevel(all, 0.012, segs=2)
+
+tires = union([
+    _make_tire(1.44, 0.84),
+    _make_tire(1.44, -0.84),
+    _make_tire(-1.44, 0.84),
+    _make_tire(-1.44, -0.84),
+]) | mat("rubber_tire_tread", color=(0.07, 0.07, 0.08), metallic=0.02, roughness=0.82)
+
+alloy_rims = union([
+    _make_rim(1.44, 0.84),
+    _make_rim(1.44, -0.84),
+    _make_rim(-1.44, 0.84),
+    _make_rim(-1.44, -0.84),
+]) | mat("alloy_rim_machined", color=(0.68, 0.71, 0.75), metallic=0.95, roughness=0.18)
+
+brake_discs = union([
+    _make_rotor(1.44, 0.84),
+    _make_rotor(1.44, -0.84),
+    _make_rotor(-1.44, 0.84),
+    _make_rotor(-1.44, -0.84),
+]) | mat("brake_disc_steel", color=(0.56, 0.59, 0.62), metallic=0.96, roughness=0.22)
+
+brake_calipers = union([
+    _make_caliper(1.44, 0.84),
+    _make_caliper(1.44, -0.84),
+    _make_caliper(-1.44, 0.84),
+    _make_caliper(-1.44, -0.84),
+]) | mat("brake_caliper_crimson", color=(0.82, 0.09, 0.08), metallic=0.55, roughness=0.28)
