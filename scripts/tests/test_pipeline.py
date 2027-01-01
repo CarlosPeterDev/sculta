@@ -5,15 +5,17 @@ from __future__ import annotations
 
 import json
 import struct
+import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from cloud_generate import sanitize_destination
-from enrich_glb_pbr import _synthesize_maps, enrich_glb
+from cloud_generate import render_turntable_video, sanitize_destination
+from enrich_glb_pbr import _classify_material, _synthesize_maps, enrich_glb
 from validate_glb import validate_glb
 
 
@@ -98,6 +100,12 @@ class TestPipeline(unittest.TestCase):
         with self.assertRaises(ValueError):
             sanitize_destination("/etc/passwd")
 
+    def test_phone_material_names_map_to_physical_pbr_profiles(self) -> None:
+        self.assertEqual(_classify_material("frame_titanium"), "metallic_paint")
+        self.assertEqual(_classify_material("camera_ring_anodized"), "metallic_paint")
+        self.assertEqual(_classify_material("camera_lens_glass"), "glass")
+        self.assertEqual(_classify_material("front_camera_lens"), "glass")
+
     def test_all_pbr_profiles_generate_shape_consistent_maps(self) -> None:
         profiles = (
             "metallic_paint", "rubber_tire", "alloy_rim", "brake_disc",
@@ -115,6 +123,24 @@ class TestPipeline(unittest.TestCase):
                 )
                 self.assertEqual(len(maps), 4)
                 self.assertTrue(all(isinstance(item, bytes) and len(item) > 8 for item in maps))
+
+    def test_turntable_video_uses_sculta_renderer_and_ffmpeg(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            preview = Path(tmp) / "preview"
+            def fake_run(cmd: list[str], stdin_text: str | None = None, cwd: Path | None = None):
+                if cmd[0] == "sculta":
+                    frames = Path(cmd[cmd.index("--out") + 1])
+                    frames.mkdir(parents=True, exist_ok=True)
+                    for i in range(4):
+                        (frames / f"frame_{i:04d}.png").write_bytes(b"png")
+                else:
+                    Path(cmd[-1]).write_bytes(b"fake-mp4")
+                return subprocess.CompletedProcess(cmd, 0, "", "")
+            with patch("cloud_generate.shutil.which", return_value="/usr/bin/ffmpeg"), patch("cloud_generate.run_cmd", side_effect=fake_run) as run:
+                video = render_turntable_video(["sculta"], "phone = box(1,1,1)", preview, 512, True, True, frames=4)
+            self.assertEqual(video.read_bytes(), b"fake-mp4")
+            self.assertIn("--turntable", run.call_args_list[0].args[0])
+            self.assertFalse((preview / "turntable_frames").exists())
 
     def test_validate_and_enrich_glb(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

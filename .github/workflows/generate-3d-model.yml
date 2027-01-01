@@ -101,6 +101,11 @@ jobs:
       - name: Build Sculta CLI from this fork
         run: cargo build --release --bin sculta
 
+      - name: Install FFmpeg for turntable video rendering
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
       - name: Run cloud 3D model generation
         id: gen
         env:
@@ -192,6 +197,8 @@ jobs:
               "metadata": (model_rel / "metadata.json").as_posix(),
               "preview": (model_rel / "preview/phone.png").as_posix()
           }
+          if metadata.get("video"):
+              entry["video"] = (model_rel / metadata["video"]).as_posix()
           models = [m for m in index.get("models", []) if m.get("path") != entry["path"]]
           models.append(entry)
           index["models"] = sorted(models, key=lambda m: (m["category"], m["name"].lower()))

@@ -196,9 +196,9 @@ def _classify_material(name: str) -> str:
         return "brake_caliper"
     if any(k in n for k in ("headlight", "drl", "taillight", "led", "lamp", "light")):
         return "lamp"
-    if any(k in n for k in ("glass", "windshield", "window", "sunroof", "glazing")):
+    if any(k in n for k in ("glass", "windshield", "window", "sunroof", "glazing", "lens")):
         return "glass"
-    if any(k in n for k in ("paint", "body", "hood", "door", "fender", "bumper", "spoiler", "mirror_cap", "roof_arch", "stainless", "cabin")):
+    if any(k in n for k in ("paint", "body", "hood", "door", "fender", "bumper", "spoiler", "mirror_cap", "roof_arch", "stainless", "cabin", "frame", "titanium", "anodized", "button", "metal")):
         return "metallic_paint"
     if any(k in n for k in ("rim", "alloy", "wheel", "spoke", "hub", "lug")):
         return "alloy_rim"

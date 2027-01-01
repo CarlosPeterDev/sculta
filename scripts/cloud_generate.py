@@ -14,6 +14,7 @@ import datetime as dt
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -118,12 +119,11 @@ def render_previews(
     size: int,
     strict: bool,
     scene: bool,
+    view_map: dict[str, str] | None = None,
 ) -> list[str]:
     preview_dir.mkdir(parents=True, exist_ok=True)
-    # Sculta's default vehicle axes are X=length, Y=width, Z=up.
-    # Therefore the X-facing views are the truck ends, while front/back
-    # render views are the two side elevations.
-    views = {
+    # Keep vehicle labels compatible; phone assets use the display/back faces.
+    views = view_map or {
         "quad": "quad",
         "front": "left",
         "side": "front",
@@ -153,6 +153,29 @@ def render_previews(
     return generated
 
 
+def render_turntable_video(sculta_cmd: list[str], script_text: str, preview_dir: Path, size: int, strict: bool, scene: bool, frames: int = 72) -> Path:
+    """Render a native Sculta camera orbit and encode it as an MP4 video."""
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        raise RuntimeError("ffmpeg is required to encode the Sculta turntable video")
+    frame_dir = preview_dir / "turntable_frames"
+    cmd = [*sculta_cmd, "render", *(["--strict"] if strict else []), *(["--scene"] if scene else []),
+           "--turntable", str(frames), "--size", str(min(size, 768)), "--out", str(frame_dir)]
+    result = run_cmd(cmd, stdin_text=script_text)
+    if result.returncode != 0 or not (frame_dir / "frame_0000.png").is_file() or not (frame_dir / f"frame_{frames-1:04d}.png").is_file():
+        raise RuntimeError("Sculta turntable rendering failed or produced an incomplete frame sequence")
+    video_path = preview_dir / "turntable.mp4"
+    encode = [ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-framerate", "24",
+              "-start_number", "0", "-i", str(frame_dir / "frame_%04d.png"), "-frames:v", str(frames),
+              "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p",
+              "-movflags", "+faststart", "-metadata", "title=Sculta native 3D turntable", str(video_path)]
+    encoded = run_cmd(encode)
+    if encoded.returncode != 0 or not video_path.is_file() or video_path.stat().st_size == 0:
+        raise RuntimeError("FFmpeg failed to encode the Sculta turntable video")
+    shutil.rmtree(frame_dir, ignore_errors=True)
+    return video_path
+
+
 def create_mobile_preview(preview_dir: Path, size: int) -> str | None:
     """Compose a portrait marketplace hero image from Sculta native ISO render."""
     source = preview_dir / "iso.png"
@@ -168,8 +191,15 @@ def create_mobile_preview(preview_dir: Path, size: int) -> str | None:
         for x in range(width):
             pixels[x, y] = color
     art = Image.open(source).convert("RGBA")
-    # Remove only the connected near-white render background; keep the silver body.
+    # Remove the connected background and the disconnected white floor plane.
+    # Keep the phone's silver highlights and warm camera flash.
     ImageDraw.floodfill(art, (0, 0), (8, 14, 22, 0), thresh=30)
+    art_pixels = art.load()
+    for y in range(art.height):
+        for x in range(art.width):
+            red, green, blue, alpha = art_pixels[x, y]
+            if alpha and red > 190 and green > 190 and blue > 190:
+                art_pixels[x, y] = (red, green, blue, 0)
     art = art.crop((36, 36, art.width - 24, art.height - 24))
     alpha_bounds = art.getchannel("A").getbbox()
     if alpha_bounds:
@@ -184,8 +214,8 @@ def create_mobile_preview(preview_dir: Path, size: int) -> str | None:
         sub_font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 18)
     except OSError:
         title_font, sub_font = ImageFont.load_default(), ImageFont.load_default()
-    draw.text((64, 66), "CYBERTRUCK", font=title_font, fill=(238,244,250))
-    draw.text((68, 132), "SCULTA NATIVE 3D MODEL / ELECTRIC PICKUP", font=sub_font, fill=(142,165,188))
+    draw.text((64, 66), "SCULTA REFERENCE PHONE", font=title_font, fill=(238,244,250))
+    draw.text((68, 132), "NATIVE 3D MODEL / SMARTPHONE", font=sub_font, fill=(142,165,188))
     draw.line((68, 174, width-68, 174), fill=(64,82,101), width=2)
     draw.text((68, height-78), "GLB / METRIC SCALE / MOBILE PREVIEW", font=sub_font, fill=(142,165,188))
     canvas.save(preview_dir / "phone.png", format="PNG", optimize=True)
@@ -269,7 +299,13 @@ def main() -> int:
         size=int(preset["render_size"]),
         strict=req["strict"],
         scene=req["scene"],
+        view_map=(
+            {"quad": "quad", "front": "front", "side": "right", "rear": "back", "iso": "iso"}
+            if req["metadata"].get("subcategory") == "smartphones"
+            else None
+        ),
     )
+    turntable_video = render_turntable_video(sculta_cmd, script_text, preview_dir, int(preset["render_size"]), req["strict"], req["scene"])
     phone_preview = create_mobile_preview(preview_dir, int(preset["render_size"]))
     if phone_preview:
         previews.append(phone_preview)
@@ -298,7 +334,7 @@ def main() -> int:
         "name": out_model_path.stem.replace("-", " ").title(),
         "category": req["metadata"].get("category", "uncategorized"),
         "subcategory": req["metadata"].get("subcategory"),
-        "license": "See package README; asset-specific license must be confirmed.",
+        "license": req["metadata"].get("license", "See package README; asset-specific license must be confirmed."),
         "generated_at_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
         "engine": "sculta",
         "sculta_command": " ".join(sculta_cmd),
@@ -308,6 +344,7 @@ def main() -> int:
         "source_script": req["script_path"],
         "destination": str(dest_rel).replace("\\", "/"),
         "previews": previews,
+        "video": turntable_video.relative_to(asset_dir).as_posix(),
         "pbr_enrichment": pbr_enrichment,
         "validation_summary": {
             "valid": validation.get("valid", False),
@@ -333,11 +370,11 @@ def main() -> int:
   <style>
     * { box-sizing: border-box; }
     html, body { margin: 0; min-height: 100%; background: #0b111b; color: #eef4fa; font: 15px system-ui, sans-serif; }
-    main { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; padding: 20px; gap: 14px; }
+    main { min-height: 100vh; display: grid; grid-template-rows: auto minmax(360px, 1fr) auto auto; padding: 20px; gap: 14px; }
     header, footer { max-width: 1100px; width: 100%; margin: auto; }
     h1 { margin: 0 0 6px; font-size: clamp(22px, 4vw, 34px); }
     p { margin: 0; color: #9eafc2; }
-    model-viewer { width: 100%; height: min(76vh, 850px); min-height: 360px; background: radial-gradient(ellipse at center, #25364b, #0b111b 70%); border: 1px solid #26374a; border-radius: 18px; }
+    model-viewer { width: 100%; height: min(62vh, 720px); min-height: 360px; background: radial-gradient(ellipse at center, #25364b, #0b111b 70%); border: 1px solid #26374a; border-radius: 18px; }\n    video { display: block; width: 100%; max-height: 420px; border: 1px solid #26374a; border-radius: 18px; background: #05080d; }
     footer { font-size: 13px; color: #9eafc2; }
   </style>
 </head>
@@ -345,7 +382,8 @@ def main() -> int:
   <main>
     <header><h1>MODEL_NAME</h1><p>Native Sculta model · GLB · Metric units</p></header>
     <model-viewer src="./MODEL_FILE" camera-controls auto-rotate shadow-intensity="1" exposure="1" environment-image="neutral" interaction-prompt="auto" loading="eager" ar></model-viewer>
-    <footer>Independent procedural fan interpretation. Not an official manufacturer asset.</footer>
+    <video controls loop muted playsinline preload="metadata" src="./preview/turntable.mp4"></video>
+    <footer>Independent generic smartphone design created with Sculta.</footer>
   </main>
 </body>
 </html>
@@ -357,17 +395,18 @@ def main() -> int:
 
     package_readme = (
         "# " + metadata["name"] + "\n\n"
-        "A procedural electric-pickup model authored and evaluated with the native Sculta engine.\n\n"
+        "A procedural 3D asset authored and evaluated with the native Sculta engine.\n\n"
         "## Package contents\n\n"
         "- " + out_model_path.name + " — GLB model.\n"
         "- " + out_model_path.stem + ".sculta — editable native Sculta-Pipe source.\n"
         "- preview/phone.png — portrait marketplace preview.\n"
+        "- preview/turntable.mp4 — 72-frame native Sculta orbit render.\n"
         "- preview/iso.png, front.png, side.png, rear.png — Sculta-rendered views.\n"
         "- metadata.json — generation metadata.\n"
         "- validation.json — automated export validation.\n\n"
         "## Technical details\n\n"
         "- Units: meters\n- Format: glTF 2.0 binary (GLB)\n- Creator: Sculta native Rust engine\n"
-        "- Design: independent Cybertruck-inspired fan interpretation; not an official Tesla asset.\n\n"
+        "- Design: independent procedural model created with Sculta.\n\n"
         "## License\n\nReview the asset-specific license before redistribution or commercial use.\n"
     )
     (asset_dir / "README.md").write_text(package_readme, encoding="utf-8")
@@ -378,6 +417,7 @@ def main() -> int:
         "metadata_path": str(dest_rel.parent / "metadata.json").replace("\\", "/"),
         "validation_path": str(dest_rel.parent / "validation.json").replace("\\", "/"),
         "previews": [str(dest_rel.parent / p).replace("\\", "/") for p in previews],
+        "video": (dest_rel.parent / "preview" / "turntable.mp4").as_posix(),
         "validation": validation,
     }
     if args.summary_json:

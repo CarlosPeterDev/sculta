@@ -456,6 +456,33 @@ fn the_grammar_accepts_every_script_in_the_repository() {
 }
 
 #[test]
+fn grammar_accepts_multiline_list_macro_definitions() {
+    let grammar = Grammar::parse(SPEC_PIPE_GBNF).expect("Sculta-Pipe grammar");
+    let script = r#"
+def _station(xr, xf, hw, cr, cf) = [
+    (xr, -hw + cr),
+    (xr + cr * 0.35, -hw + cr * 0.35),
+    (xr + cr, -hw),
+    (xf - cf, -hw),
+    (xf - cf * 0.35, -hw + cf * 0.35),
+    (xf, -hw + cf),
+    (xf, hw - cf),
+    (xf - cf * 0.35, hw - cf * 0.35),
+    (xf - cf, hw),
+    (xr + cr, hw),
+    (xr + cr * 0.35, hw - cr * 0.35),
+    (xr, hw - cr),
+]
+count = len(_station(-2.0, 2.0, 1.0, 0.2, 0.3))
+"#;
+    assert_eq!(
+        stop_point(&grammar, script).expect("match multiline macro"),
+        None,
+        "the grammar must accept a multiline expression-bodied macro"
+    );
+}
+
+#[test]
 fn the_grammar_refuses_the_invalid_syntax_fixture_where_it_breaks() {
     let grammar = Grammar::parse(SPEC_PIPE_GBNF).expect("parse grammar");
     let script =

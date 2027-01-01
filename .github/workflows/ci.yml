@@ -69,3 +69,35 @@ jobs:
         run: python3 scripts/check_budgets.py --native target/release/sculta --mcp target/release/sculta-mcp
       - name: Verify analytic B-Rep STEP exports with OpenCASCADE
         run: uv run --python 3.12 --with cadquery-ocp python bench/verify_occt_step.py --suite
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install phone generation dependencies and FFmpeg
+        run: |
+          python -m pip install numpy==2.1.3 pillow==11.0.0
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+      - name: Test cloud generation pipeline
+        run: python -m unittest discover -s scripts/tests -v
+      - name: Generate, render and validate the Sculta reference phone
+        run: |
+          python scripts/cloud_generate.py \
+            --prompt "Photorealistic premium smartphone with titanium frame, OLED display, triple camera system, buttons, USB-C port and speaker details." \
+            --format glb --quality high \
+            --destination models/electronics/phones/sculta-reference-phone/sculta-reference-phone.glb \
+            --script-path models/phones/sculta-reference-phone/sculta-reference-phone.sculta \
+            --metadata-json '{"category":"electronics","subcategory":"smartphones","description":"Independent premium smartphone reference model generated natively by Sculta.","license":"MIT"}' \
+            --sculta-bin ./target/release/sculta --output-root out --summary-json out/generation_summary.json
+          test -s out/models/electronics/phones/sculta-reference-phone/sculta-reference-phone.glb
+          test -s out/models/electronics/phones/sculta-reference-phone/preview/turntable.mp4
+          ffprobe -v error -show_entries format=duration -of csv=p=0 out/models/electronics/phones/sculta-reference-phone/preview/turntable.mp4
+      - name: Upload phone model, previews and turntable video
+        uses: actions/upload-artifact@v4
+        with:
+          name: sculta-reference-phone-${{ github.sha }}
+          path: |
+            out/models/electronics/phones/sculta-reference-phone/
+            out/generation_summary.json
+          if-no-files-found: error
+          retention-days: 14

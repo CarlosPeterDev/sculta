@@ -138,7 +138,7 @@ This fork also hosts an on-demand cloud generation pipeline for AI agents. The c
 
 - **Creator:** this repository — generation code, scripts, API/MCP integration and CI.
 - **Marketplace:** [CarlosPeterDev/3D_Models](https://github.com/CarlosPeterDev/3D_Models) — finished GLB/GLTF and other model files, previews, metadata and validation reports.
-- **Workflow:** `.github/workflows/generate-3d-model.yml` — runs only on demand (or for an explicit request file), generates and validates, then publishes the package to the marketplace.
+- **Workflow:** `.github/workflows/generate-3d-model.yml` — runs on demand (or for an explicit request file), generates and validates, renders a Sculta-native turntable MP4, then publishes the package to the marketplace.
 
 To enable cross-repository publishing, add a GitHub Actions secret named `MODEL_MARKETPLACE_TOKEN` in this repository. Use a fine-grained token restricted to `CarlosPeterDev/3D_Models` with **Contents: Read and write** permission. The workflow does not publish generated model packages to this creator repository.
 
