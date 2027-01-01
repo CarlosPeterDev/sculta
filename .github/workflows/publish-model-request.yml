@@ -1,0 +1,195 @@
+name: Publish Sculta Model Request
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sculta-request-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Generate, validate and publish changed model request
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - name: Checkout main repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Detect request changed by this commit
+        id: detect
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t CHANGED_REQUESTS < <(git diff --name-only HEAD^ HEAD | grep -E '^requests/.+[.]json$' || true)
+          if [ "${#CHANGED_REQUESTS[@]}" -eq 0 ]; then
+            echo "request_file=" >> "$GITHUB_OUTPUT"
+            echo "No model request changed in this commit; skipping generation."
+            exit 0
+          fi
+          if [ "${#CHANGED_REQUESTS[@]}" -ne 1 ]; then
+            echo "::error::Expected exactly one changed request JSON; found ${#CHANGED_REQUESTS[@]}."
+            printf '%s ' "${CHANGED_REQUESTS[@]}"
+            exit 1
+          fi
+          REQUEST_FILE="${CHANGED_REQUESTS[0]}"
+          if [ ! -f "$REQUEST_FILE" ]; then
+            echo "::error::Request file does not exist: $REQUEST_FILE"
+            exit 1
+          fi
+          echo "request_file=$REQUEST_FILE" >> "$GITHUB_OUTPUT"
+          echo "Detected request file: $REQUEST_FILE"
+
+      - name: Set up Python 3.12
+        if: steps.detect.outputs.request_file != ''
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install generation dependencies
+        if: steps.detect.outputs.request_file != ''
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install numpy==2.1.3 pillow==11.0.0
+
+      - name: Run pipeline unit tests
+        if: steps.detect.outputs.request_file != ''
+        run: python3 -m unittest discover -s scripts/tests -v
+
+      - name: Set up Rust toolchain
+        if: steps.detect.outputs.request_file != ''
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build artifacts
+        if: steps.detect.outputs.request_file != ''
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: "sculta-cli-release"
+
+      - name: Build Sculta CLI
+        if: steps.detect.outputs.request_file != ''
+        run: cargo build --release --bin sculta
+
+      - name: Install FFmpeg
+        if: steps.detect.outputs.request_file != ''
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Generate and validate model package
+        if: steps.detect.outputs.request_file != ''
+        id: gen
+        env:
+          REQUEST_FILE: ${{ steps.detect.outputs.request_file }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python3 scripts/cloud_generate.py \
+            --request-file "$REQUEST_FILE" \
+            --sculta-bin ./target/release/sculta \
+            --output-root out \
+            --summary-json out/generation_summary.json
+
+      - name: Upload generated package for audit
+        if: steps.detect.outputs.request_file != '' && steps.gen.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: sculta-published-model-${{ github.run_id }}
+          path: |
+            out/models/
+            out/generation_summary.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish validated package to 3D Models
+        if: steps.detect.outputs.request_file != '' && steps.gen.outcome == 'success'
+        id: publish
+        env:
+          MODEL_MARKETPLACE_TOKEN: ${{ secrets.MODEL_MARKETPLACE_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "$MODEL_MARKETPLACE_TOKEN" ]; then
+            echo "::error::Missing MODEL_MARKETPLACE_TOKEN with Contents: Read and write access to CarlosPeterDev/3D_Models."
+            exit 1
+          fi
+
+          ASSET_DIR=$(python3 -c "import json; print(json.load(open('out/generation_summary.json'))['asset_dir'])")
+          DEST_PATH=$(python3 -c "import json; print(json.load(open('out/generation_summary.json'))['destination'])")
+          MODEL_DIR=$(dirname "$DEST_PATH")
+
+          AUTH=$(printf 'x-access-token:%s' "$MODEL_MARKETPLACE_TOKEN" | base64 -w0)
+          git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $AUTH" clone --depth 1 https://github.com/CarlosPeterDev/3D_Models.git ../marketplace
+          mkdir -p "../marketplace/$ASSET_DIR"
+          cp -a "out/$ASSET_DIR/." "../marketplace/$ASSET_DIR/"
+
+          python3 - "$ASSET_DIR" <<'PY'
+          import json, pathlib, sys
+          model_rel = pathlib.Path(sys.argv[1])
+          marketplace_root = pathlib.Path("../marketplace")
+          asset_dir = marketplace_root / model_rel
+          metadata = json.loads((asset_dir / "metadata.json").read_text())
+          index_path = marketplace_root / "catalog/index.json"
+          index = json.loads(index_path.read_text())
+          entry = {
+              "name": metadata["name"],
+              "category": metadata["category"],
+              "subcategory": metadata.get("subcategory"),
+              "path": model_rel.as_posix(),
+              "format": metadata["format"],
+              "destination": metadata["destination"],
+              "metadata": (model_rel / "metadata.json").as_posix(),
+              "preview": (model_rel / "preview/phone.png").as_posix()
+          }
+          if metadata.get("video"):
+              entry["video"] = (model_rel / metadata["video"]).as_posix()
+          models = [m for m in index.get("models", []) if m.get("path") != entry["path"]]
+          models.append(entry)
+          index["models"] = sorted(models, key=lambda m: (m["category"], m["name"].lower()))
+          index_path.write_text(json.dumps(index, indent=2) + "\n")
+          PY
+
+          cd ../marketplace
+          git config user.name "sculta-creator[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$ASSET_DIR" catalog/index.json
+          if git diff --cached --quiet; then
+            echo "No marketplace changes detected."
+            COMMIT_SHA=$(git rev-parse HEAD)
+          else
+            git commit -m "feat(models): publish $MODEL_DIR"
+            git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $AUTH" push origin HEAD:main
+            COMMIT_SHA=$(git rev-parse HEAD)
+          fi
+          echo "commit_sha=$COMMIT_SHA" >> "$GITHUB_OUTPUT"
+          echo "destination=$DEST_PATH" >> "$GITHUB_OUTPUT"
+          echo "download_url=https://raw.githubusercontent.com/CarlosPeterDev/3D_Models/main/$DEST_PATH" >> "$GITHUB_OUTPUT"
+
+      - name: Write publication summary
+        if: always() && steps.gen.outcome == 'success'
+        env:
+          COMMIT_SHA: ${{ steps.publish.outputs.commit_sha }}
+          DOWNLOAD_URL: ${{ steps.publish.outputs.download_url }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json, os
+          summary = json.load(open("out/generation_summary.json"))
+          val = summary.get("validation", {})
+          print("## Sculta model publication")
+          print(f"- Destination: {summary.get('destination')}")
+          print(f"- Marketplace commit: {os.environ.get('COMMIT_SHA', 'N/A')}")
+          print(f"- Download: {os.environ.get('DOWNLOAD_URL', 'N/A')}")
+          print(f"- Valid: {val.get('valid')}")
+          print(f"- Dimensions (m): {val.get('dimensions_m')}")
+          print(f"- Meshes / vertices / triangles: {val.get('meshes')} / {val.get('vertices')} / {val.get('triangles')}")
+          print(f"- Materials / textures: {val.get('materials')} / {val.get('textures')}")
+          PY
