@@ -150,6 +150,38 @@ def render_previews(
     return generated
 
 
+def create_mobile_preview(preview_dir: Path, size: int) -> str | None:
+    """Compose a portrait marketplace hero image from Sculta native ISO render."""
+    source = preview_dir / "iso.png"
+    if not source.is_file():
+        return None
+    from PIL import Image, ImageDraw, ImageFont
+    width, height = 1080, 1350
+    canvas = Image.new("RGB", (width, height))
+    pixels = canvas.load()
+    for y in range(height):
+        t = y / max(1, height - 1)
+        color = (int(8 + 13*t), int(13 + 18*t), int(21 + 27*t))
+        for x in range(width):
+            pixels[x, y] = color
+    art = Image.open(source).convert("RGBA")
+    art.thumbnail((1000, 970), Image.Resampling.LANCZOS)
+    canvas_rgba = canvas.convert("RGBA")
+    canvas_rgba.alpha_composite(art, ((width-art.width)//2, 215+(970-art.height)//2))
+    canvas = canvas_rgba.convert("RGB")
+    draw = ImageDraw.Draw(canvas)
+    try:
+        title_font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 46)
+        sub_font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 18)
+    except OSError:
+        title_font, sub_font = ImageFont.load_default(), ImageFont.load_default()
+    draw.text((64, 66), "CYBERTRUCK", font=title_font, fill=(238,244,250))
+    draw.text((68, 132), "SCULTA NATIVE 3D MODEL / ELECTRIC PICKUP", font=sub_font, fill=(142,165,188))
+    draw.line((68, 174, width-68, 174), fill=(64,82,101), width=2)
+    draw.text((68, height-78), "GLB / METRIC SCALE / MOBILE PREVIEW", font=sub_font, fill=(142,165,188))
+    canvas.save(preview_dir / "phone.png", format="PNG", optimize=True)
+    return "preview/phone.png"
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Sculta cloud 3D model generator")
     parser.add_argument("--request-file", default=None)
@@ -229,6 +261,10 @@ def main() -> int:
         strict=req["strict"],
         scene=req["scene"],
     )
+    phone_preview = create_mobile_preview(preview_dir, int(preset["render_size"]))
+    if phone_preview:
+        previews.append(phone_preview)
+
 
     if req["format"] == "glb":
         validation = validate_glb(out_model_path)
@@ -249,7 +285,11 @@ def main() -> int:
     validation_path.write_text(json.dumps(validation, indent=2) + "\n", encoding="utf-8")
 
     metadata = {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
+        "name": out_model_path.stem.replace("-", " ").title(),
+        "category": req["metadata"].get("category", "uncategorized"),
+        "subcategory": req["metadata"].get("subcategory"),
+        "license": "See package README; asset-specific license must be confirmed.",
         "generated_at_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
         "engine": "sculta",
         "sculta_command": " ".join(sculta_cmd),
@@ -276,6 +316,22 @@ def main() -> int:
     metadata_path = asset_dir / "metadata.json"
     metadata_path.write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
 
+    package_readme = (
+        "# " + metadata["name"] + "\n\n"
+        "A procedural electric-pickup model authored and evaluated with the native Sculta engine.\n\n"
+        "## Package contents\n\n"
+        "- " + out_model_path.name + " — GLB model.\n"
+        "- " + out_model_path.stem + ".sculta — editable native Sculta-Pipe source.\n"
+        "- preview/phone.png — portrait marketplace preview.\n"
+        "- preview/iso.png, front.png, side.png, rear.png — Sculta-rendered views.\n"
+        "- metadata.json — generation metadata.\n"
+        "- validation.json — automated export validation.\n\n"
+        "## Technical details\n\n"
+        "- Units: meters\n- Format: glTF 2.0 binary (GLB)\n- Creator: Sculta native Rust engine\n"
+        "- Design: independent Cybertruck-inspired fan interpretation; not an official Tesla asset.\n\n"
+        "## License\n\nReview the asset-specific license before redistribution or commercial use.\n"
+    )
+    (asset_dir / "README.md").write_text(package_readme, encoding="utf-8")
     summary = {
         "status": "success" if validation.get("valid") else "validation_failed",
         "destination": str(dest_rel).replace("\\", "/"),
