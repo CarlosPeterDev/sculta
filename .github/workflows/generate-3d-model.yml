@@ -86,7 +86,13 @@ jobs:
         if: ${{ github.event_name == 'workflow_dispatch' && contains(inputs.metadata_json, 'blender') }}
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender python3-numpy python3-pil
+          blender --background --factory-startup --python-expr "import sys; print('BLENDER_PYTHON=' + sys.version); print('BLENDER_EXECUTABLE=' + sys.executable)"
+          BLENDER_PY=$(blender --background --factory-startup --python-expr "import sys; print(sys.executable)" 2>/dev/null | grep '^/.*python' | tail -n 1 || true)
+          if [ -n "$BLENDER_PY" ]; then
+            "$BLENDER_PY" -m ensurepip --upgrade || true
+            "$BLENDER_PY" -m pip install --upgrade pip numpy
+          fi
           blender --version
 
       - name: Install pure-CPU PBR texture & validation dependencies
@@ -98,9 +104,11 @@ jobs:
         run: python3 -m unittest discover -s scripts/tests -v
 
       - name: Set up Rust toolchain
+        if: ${{ !(github.event_name == 'workflow_dispatch' && contains(inputs.metadata_json, 'blender')) }}
         uses: dtolnay/rust-toolchain@stable
 
       - name: Cache Rust build artifacts
+        if: ${{ !(github.event_name == 'workflow_dispatch' && contains(inputs.metadata_json, 'blender')) }}
         uses: Swatinem/rust-cache@v2
         with:
           shared-key: "sculta-cli-release"
@@ -150,50 +158,45 @@ jobs:
               --summary-json out/generation_summary.json
           fi
 
-      - name: Commit generated asset to generated-assets branch
+      - name: Publish package to 3D Models marketplace
         id: publish
+        env:
+          MODEL_MARKETPLACE_TOKEN: ${{ secrets.MODEL_MARKETPLACE_TOKEN }}
         run: |
           set -euo pipefail
-          ASSET_DIR=$(python3 -c "import json; print(json.load(open('out/generation_summary.json'))['asset_dir'])")
-          DEST_PATH=$(python3 -c "import json; print(json.load(open('out/generation_summary.json'))['destination'])")
-
-          git config user.name "sculta-cloud-bot[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          git fetch origin generated-assets || true
-          if git show-ref --verify --quiet refs/remotes/origin/generated-assets; then
-            git worktree add --detach ../assets-branch origin/generated-assets
-            git -C ../assets-branch checkout -B generated-assets origin/generated-assets
-          else
-            git worktree add -B generated-assets ../assets-branch HEAD
+          if [ -z "$MODEL_MARKETPLACE_TOKEN" ]; then
+            echo "::error::Missing MODEL_MARKETPLACE_TOKEN. Add a fine-grained GitHub token with Contents: Read and write access to CarlosPeterDev/3D_Models."
+            exit 1
           fi
 
-          mkdir -p "../assets-branch/$ASSET_DIR"
-          rm -rf "../assets-branch/$ASSET_DIR"/*
-          cp -r "out/$ASSET_DIR"/* "../assets-branch/$ASSET_DIR"/
+          ASSET_DIR=$(python3 -c "import json; print(json.load(open('out/generation_summary.json'))['asset_dir'])")
+          DEST_PATH=$(python3 -c "import json; print(json.load(open('out/generation_summary.json'))['destination'])")
+          MODEL_DIR=$(dirname "$DEST_PATH")
 
-          cd ../assets-branch
+          AUTH=$(printf 'x-access-token:%s' "$MODEL_MARKETPLACE_TOKEN" | base64 -w0)
+          git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $AUTH" clone --depth 1 https://github.com/CarlosPeterDev/3D_Models.git ../marketplace
+
+          mkdir -p "../marketplace/$ASSET_DIR"
+          cp -a "out/$ASSET_DIR/." "../marketplace/$ASSET_DIR/"
+
+          cd ../marketplace
+          git config user.name "sculta-creator[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add "$ASSET_DIR"
           if git diff --cached --quiet; then
-            echo "No asset changes detected; skipping duplicate commit."
+            echo "No marketplace changes detected."
             COMMIT_SHA=$(git rev-parse HEAD)
             echo "skipped=true" >> "$GITHUB_OUTPUT"
           else
-            git commit -m "chore(assets): generate $DEST_PATH [skip ci]"
-            for attempt in 1 2 3; do
-              if git push origin generated-assets; then
-                break
-              fi
-              echo "Push conflict on attempt $attempt; rebasing and retrying..."
-              git pull --rebase origin generated-assets
-            done
+            git commit -m "feat(models): publish $MODEL_DIR"
+            git push origin HEAD:main
             COMMIT_SHA=$(git rev-parse HEAD)
             echo "skipped=false" >> "$GITHUB_OUTPUT"
           fi
 
-          RAW_URL="https://raw.githubusercontent.com/${{ github.repository }}/generated-assets/$DEST_PATH"
+          RAW_URL="https://raw.githubusercontent.com/CarlosPeterDev/3D_Models/main/$DEST_PATH"
           echo "commit_sha=$COMMIT_SHA" >> "$GITHUB_OUTPUT"
-          echo "branch=generated-assets" >> "$GITHUB_OUTPUT"
+          echo "branch=main" >> "$GITHUB_OUTPUT"
           echo "destination=$DEST_PATH" >> "$GITHUB_OUTPUT"
           echo "download_url=$RAW_URL" >> "$GITHUB_OUTPUT"
 
@@ -207,9 +210,9 @@ jobs:
           val = summary.get("validation", {})
           commit_sha = os.environ.get("COMMIT_SHA", "N/A")
           download_url = os.environ.get("DOWNLOAD_URL", "N/A")
-          print("## Sculta Cloud 3D Generation Result\n")
+          print("## Sculta → 3D Models Marketplace Result\n")
           print(f"- **Status:** `{summary.get('status')}`")
-          print(f"- **Branch:** `generated-assets`")
+          print(f"- **Branch:** `main`")
           print(f"- **Commit SHA:** `{commit_sha}`")
           print(f"- **File Path:** `{summary.get('destination')}`")
           print(f"- **Download URL:** {download_url}")
