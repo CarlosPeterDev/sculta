@@ -9,7 +9,7 @@
     "subcategory": "smartphones",
     "description": "Independent premium smartphone reference model generated natively by Sculta.",
     "license": "MIT",
-    "design_revision": "1.0"
+    "design_revision": "1.0.1"
   },
   "strict": true,
   "scene": true
