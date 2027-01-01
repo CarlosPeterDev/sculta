@@ -41,7 +41,7 @@ icon_settings = box(0.009, 0.00035, 0.009, at=(0.021, -0.00578, -0.006)) | bevel
 power_button = box(0.0018, 0.0030, 0.014, at=(0.0387, 0.0002, 0.026)) | bevel(all, 0.0008, segs=3) | mat("button_titanium", color=(0.53, 0.57, 0.63), metallic=0.92, roughness=0.24)
 volume_up = box(0.0018, 0.0030, 0.011, at=(-0.0387, 0.0002, 0.040)) | bevel(all, 0.0008, segs=3) | mat("button_titanium", color=(0.53, 0.57, 0.63), metallic=0.92, roughness=0.24)
 volume_down = box(0.0018, 0.0030, 0.011, at=(-0.0387, 0.0002, 0.025)) | bevel(all, 0.0008, segs=3) | mat("button_titanium", color=(0.53, 0.57, 0.63), metallic=0.92, roughness=0.24)
-sim_tray = box(0.00045, 0.024, 0.0012, at=(0.0381, 0.0, -0.035)) | bevel(all, 0.0002, segs=2) | mat("sim_tray_seam", color=(0.045, 0.052, 0.065), metallic=0.35, roughness=0.55)
+sim_tray = box(0.00045, 0.0012, 0.024, at=(0.0381, 0.0, -0.035)) | bevel(all, 0.0002, segs=2) | mat("sim_tray_seam", color=(0.045, 0.052, 0.065), metallic=0.35, roughness=0.55)
 
 usb_c_recess = box(0.012, 0.0022, 0.0016, at=(0, 0, -0.0791)) | bevel(all, 0.0007, segs=3) | mat("usb_c_recess", color=(0.008, 0.010, 0.014), metallic=0.28, roughness=0.35)
 usb_c_inner = box(0.007, 0.0011, 0.00065, at=(0, 0, -0.07985)) | bevel(all, 0.00025, segs=2) | mat("usb_c_inner_metal", color=(0.46, 0.50, 0.56), metallic=0.95, roughness=0.22)
