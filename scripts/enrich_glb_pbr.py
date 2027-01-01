@@ -259,7 +259,7 @@ def _synthesize_maps(
         height = 0.45 * brush + 0.15 * grain
         albedo_mod = (0.96 + 0.06 * brush + 0.03 * grain)[..., None]
         rough = np.clip(roughness_factor + 0.05 * np.abs(brush) + 0.03 * grain, 0.10, 0.42)
-        metal = np.clip(metallic_factor, 0.85, 1.0)
+        metal = np.full((size, size), np.clip(metallic_factor, 0.85, 1.0), dtype=np.float32)
         ao = np.clip(0.94 + 0.06 * brush, 0.82, 1.0)
         normal_strength = 1.1
 
