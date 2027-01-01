@@ -1,0 +1,235 @@
+name: Generate 3D Model (On-Demand)
+
+on:
+  workflow_dispatch:
+    inputs:
+      prompt:
+        description: "Natural-language 3D modeling description"
+        required: true
+        type: string
+      format:
+        description: "Output 3D format"
+        required: false
+        type: choice
+        default: "glb"
+        options:
+          - glb
+          - obj
+          - stl
+          - 3mf
+          - step
+      quality:
+        description: "Generation quality preset (render resolution & PBR texture enrichment)"
+        required: false
+        type: choice
+        default: "high"
+        options:
+          - draft
+          - standard
+          - high
+      destination:
+        description: "Repository-relative output path (e.g. models/cars/sedan/sedan.glb)"
+        required: true
+        type: string
+      script_path:
+        description: "Path to Sculta-Pipe script (.sculta) in repository"
+        required: true
+        type: string
+      metadata_json:
+        description: "Optional JSON metadata string"
+        required: false
+        type: string
+        default: "{}"
+
+  push:
+    branches:
+      - main
+    paths:
+      - "requests/**/*.json"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sculta-cloud-generation
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    name: Build, Generate, Enrich, Validate & Commit 3D Asset
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout main repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Determine generation request file (on push)
+        id: detect
+        if: github.event_name == 'push'
+        run: |
+          CHANGED=$(git diff --name-only HEAD~1 HEAD -- 'requests/**/*.json' | head -n 1 || true)
+          if [ -z "$CHANGED" ]; then
+            CHANGED=$(find requests -name '*.json' -type f | sort | head -n 1 || true)
+          fi
+          echo "request_file=$CHANGED" >> "$GITHUB_OUTPUT"
+          echo "Detected request file: $CHANGED"
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install pure-CPU PBR texture & validation dependencies
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install numpy==2.1.3 pillow==11.0.0
+
+      - name: Run pipeline unit tests
+        run: python3 -m unittest discover -s scripts/tests -v
+
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: "sculta-cli-release"
+
+      - name: Build Sculta CLI from this fork
+        run: cargo build --release --bin sculta
+
+      - name: Run cloud 3D model generation
+        id: gen
+        env:
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_SHA: ${{ github.sha }}
+        run: |
+          mkdir -p out
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            python3 scripts/cloud_generate.py \
+              --prompt "${{ inputs.prompt }}" \
+              --format "${{ inputs.format }}" \
+              --quality "${{ inputs.quality }}" \
+              --destination "${{ inputs.destination }}" \
+              --script-path "${{ inputs.script_path }}" \
+              --metadata-json '${{ inputs.metadata_json }}' \
+              --sculta-bin ./target/release/sculta \
+              --output-root out \
+              --summary-json out/generation_summary.json
+          else
+            REQ_FILE="${{ steps.detect.outputs.request_file }}"
+            if [ -z "$REQ_FILE" ] || [ ! -f "$REQ_FILE" ]; then
+              echo "ERROR: No valid request JSON file found for push trigger." >&2
+              exit 1
+            fi
+            python3 scripts/cloud_generate.py \
+              --request-file "$REQ_FILE" \
+              --sculta-bin ./target/release/sculta \
+              --output-root out \
+              --summary-json out/generation_summary.json
+          fi
+
+      - name: Commit generated asset to generated-assets branch
+        id: publish
+        run: |
+          set -euo pipefail
+          ASSET_DIR=$(python3 -c "import json; print(json.load(open('out/generation_summary.json'))['asset_dir'])")
+          DEST_PATH=$(python3 -c "import json; print(json.load(open('out/generation_summary.json'))['destination'])")
+
+          git config user.name "sculta-cloud-bot[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git fetch origin generated-assets || true
+          if git show-ref --verify --quiet refs/remotes/origin/generated-assets; then
+            git worktree add --detach ../assets-branch origin/generated-assets
+            git -C ../assets-branch checkout -B generated-assets origin/generated-assets
+          else
+            git worktree add -B generated-assets ../assets-branch HEAD
+          fi
+
+          mkdir -p "../assets-branch/$ASSET_DIR"
+          rm -rf "../assets-branch/$ASSET_DIR"/*
+          cp -r "out/$ASSET_DIR"/* "../assets-branch/$ASSET_DIR"/
+
+          cd ../assets-branch
+          git add "$ASSET_DIR"
+          if git diff --cached --quiet; then
+            echo "No asset changes detected; skipping duplicate commit."
+            COMMIT_SHA=$(git rev-parse HEAD)
+            echo "skipped=true" >> "$GITHUB_OUTPUT"
+          else
+            git commit -m "chore(assets): generate $DEST_PATH [skip ci]"
+            for attempt in 1 2 3; do
+              if git push origin generated-assets; then
+                break
+              fi
+              echo "Push conflict on attempt $attempt; rebasing and retrying..."
+              git pull --rebase origin generated-assets
+            done
+            COMMIT_SHA=$(git rev-parse HEAD)
+            echo "skipped=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          RAW_URL="https://raw.githubusercontent.com/${{ github.repository }}/generated-assets/$DEST_PATH"
+          echo "commit_sha=$COMMIT_SHA" >> "$GITHUB_OUTPUT"
+          echo "branch=generated-assets" >> "$GITHUB_OUTPUT"
+          echo "destination=$DEST_PATH" >> "$GITHUB_OUTPUT"
+          echo "download_url=$RAW_URL" >> "$GITHUB_OUTPUT"
+
+      - name: Write GitHub Step Summary
+        if: always()
+        run: |
+          if [ -f out/generation_summary.json ]; then
+            python3 - << 'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json, os
+          summary = json.load(open("out/generation_summary.json"))
+          val = summary.get("validation", {})
+          commit_sha = os.environ.get("COMMIT_SHA", "N/A")
+          download_url = os.environ.get("DOWNLOAD_URL", "N/A")
+          print("## Sculta Cloud 3D Generation Result\n")
+          print(f"- **Status:** `{summary.get('status')}`")
+          print(f"- **Branch:** `generated-assets`")
+          print(f"- **Commit SHA:** `{commit_sha}`")
+          print(f"- **File Path:** `{summary.get('destination')}`")
+          print(f"- **Download URL:** {download_url}")
+          print(f"- **Valid:** `{val.get('valid')}`")
+          print(f"- **Size:** `{val.get('size_mb', 0)} MB` ({val.get('size_bytes', 0)} bytes)")
+          print(f"- **Meshes / Vertices / Triangles:** `{val.get('meshes')}` / `{val.get('vertices')}` / `{val.get('triangles')}`")
+          print(f"- **Materials / Embedded Textures:** `{val.get('materials')}` / `{val.get('textures')}`")
+          print(f"- **Dimensions (m):** `{val.get('dimensions_m')}`")
+          if val.get("warnings"):
+              print("\n### Warnings")
+              for w in val["warnings"]:
+                  print(f"- {w}")
+          if val.get("errors"):
+              print("\n### Errors")
+              for e in val["errors"]:
+                  print(f"- {e}")
+          print("\n### Machine-Readable Result")
+          print("```json")
+          print(json.dumps({
+              "status": summary.get("status"),
+              "branch": "generated-assets",
+              "commit_sha": commit_sha,
+              "file_path": summary.get("destination"),
+              "download_url": download_url,
+              "previews": summary.get("previews", []),
+              "validation": {
+                  "valid": val.get("valid"),
+                  "size_bytes": val.get("size_bytes"),
+                  "triangles": val.get("triangles"),
+                  "vertices": val.get("vertices"),
+                  "materials": val.get("materials"),
+                  "textures": val.get("textures"),
+                  "dimensions_m": val.get("dimensions_m"),
+              }
+          }, indent=2))
+          print("```")
+          PY
+          fi
+        env:
+          COMMIT_SHA: ${{ steps.publish.outputs.commit_sha }}
+          DOWNLOAD_URL: ${{ steps.publish.outputs.download_url }}
