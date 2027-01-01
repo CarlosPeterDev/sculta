@@ -12,6 +12,7 @@
     "style": "realistic-modern-ev-sedan",
     "target_use": "game-asset",
     "units": "meters",
-    "wheelbase_m": 2.88
+    "wheelbase_m": 2.88,
+    "generation_request": "first-premium-electric-sedan"
   }
 }
