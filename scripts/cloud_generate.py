@@ -165,6 +165,12 @@ def create_mobile_preview(preview_dir: Path, size: int) -> str | None:
         for x in range(width):
             pixels[x, y] = color
     art = Image.open(source).convert("RGBA")
+    # Remove only the connected near-white render background; keep the silver body.
+    ImageDraw.floodfill(art, (0, 0), (8, 14, 22, 0), thresh=30)
+    art = art.crop((36, 36, art.width - 24, art.height - 24))
+    alpha_bounds = art.getchannel("A").getbbox()
+    if alpha_bounds:
+        art = art.crop(alpha_bounds)
     art.thumbnail((1000, 970), Image.Resampling.LANCZOS)
     canvas_rgba = canvas.convert("RGBA")
     canvas_rgba.alpha_composite(art, ((width-art.width)//2, 215+(970-art.height)//2))
