@@ -120,11 +120,14 @@ def render_previews(
     scene: bool,
 ) -> list[str]:
     preview_dir.mkdir(parents=True, exist_ok=True)
+    # Sculta's default vehicle axes are X=length, Y=width, Z=up.
+    # Therefore the X-facing views are the truck ends, while front/back
+    # render views are the two side elevations.
     views = {
         "quad": "quad",
-        "front": "front",
-        "side": "right",
-        "rear": "back",
+        "front": "left",
+        "side": "front",
+        "rear": "right",
         "iso": "iso",
     }
     generated: list[str] = []
