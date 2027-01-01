@@ -1,0 +1,17 @@
+{
+  "prompt": "Create a realistic, premium, modern electric sports sedan inspired by the design language of Tesla vehicles",
+  "format": "glb",
+  "quality": "high",
+  "destination": "models/cars/premium-electric-sedan/premium-electric-sedan.glb",
+  "script_path": "models/cars/premium-electric-sedan/premium-electric-sedan.sculta",
+  "strict": true,
+  "scene": true,
+  "enrich_pbr": true,
+  "metadata": {
+    "category": "vehicles",
+    "style": "realistic-modern-ev-sedan",
+    "target_use": "game-asset",
+    "units": "meters",
+    "wheelbase_m": 2.88
+  }
+}
