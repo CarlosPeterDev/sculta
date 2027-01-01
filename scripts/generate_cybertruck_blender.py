@@ -9,6 +9,7 @@ from array import array
 from pathlib import Path
 
 import bpy
+import bmesh
 from mathutils import Vector
 
 def cli_args():
@@ -108,6 +109,12 @@ def cube(name, loc, scale, mat, bevel=0.0):
 def mesh_obj(name, verts, faces, mat, bevel=0.0):
     mesh = bpy.data.meshes.new(name + "_mesh")
     mesh.from_pydata(verts, [], faces)
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    if bm.faces:
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(mesh)
+    bm.free()
     mesh.materials.append(mat)
     mesh.update()
     obj = bpy.data.objects.new(name, mesh)
