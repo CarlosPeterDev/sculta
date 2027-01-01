@@ -198,7 +198,7 @@ def create_mobile_preview(preview_dir: Path, size: int) -> str | None:
     for y in range(art.height):
         for x in range(art.width):
             red, green, blue, alpha = art_pixels[x, y]
-            if alpha and red > 240 and green > 240 and blue > 240:
+            if alpha and red > 230 and green > 230 and blue > 230:
                 art_pixels[x, y] = (red, green, blue, 0)
     art = art.crop((36, 36, art.width - 24, art.height - 24))
     alpha_bounds = art.getchannel("A").getbbox()
