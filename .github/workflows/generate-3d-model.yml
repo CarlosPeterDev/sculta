@@ -40,6 +40,11 @@ on:
         required: false
         type: string
         default: "{}"
+      publish:
+        description: "Publish the generated package to 3D_Models (leave off for visual QA first)"
+        required: false
+        type: boolean
+        default: false
 
   push:
     branches:
@@ -154,6 +159,7 @@ jobs:
           retention-days: 7
 
       - name: Publish package to 3D Models marketplace
+        if: github.event_name == 'push' || inputs.publish == true
         id: publish
         env:
           MODEL_MARKETPLACE_TOKEN: ${{ secrets.MODEL_MARKETPLACE_TOKEN }}
