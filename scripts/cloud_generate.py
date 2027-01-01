@@ -191,8 +191,15 @@ def create_mobile_preview(preview_dir: Path, size: int) -> str | None:
         for x in range(width):
             pixels[x, y] = color
     art = Image.open(source).convert("RGBA")
-    # Remove only the connected near-white render background; keep the silver body.
+    # Remove the connected background and the disconnected white floor plane.
+    # Keep the phone's silver highlights and warm camera flash.
     ImageDraw.floodfill(art, (0, 0), (8, 14, 22, 0), thresh=30)
+    art_pixels = art.load()
+    for y in range(art.height):
+        for x in range(art.width):
+            red, green, blue, alpha = art_pixels[x, y]
+            if alpha and red > 240 and green > 240 and blue > 240:
+                art_pixels[x, y] = (red, green, blue, 0)
     art = art.crop((36, 36, art.width - 24, art.height - 24))
     alpha_bounds = art.getchannel("A").getbbox()
     if alpha_bounds:
@@ -363,7 +370,7 @@ def main() -> int:
   <style>
     * { box-sizing: border-box; }
     html, body { margin: 0; min-height: 100%; background: #0b111b; color: #eef4fa; font: 15px system-ui, sans-serif; }
-    main { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; padding: 20px; gap: 14px; }
+    main { min-height: 100vh; display: grid; grid-template-rows: auto minmax(360px, 1fr) auto auto; padding: 20px; gap: 14px; }
     header, footer { max-width: 1100px; width: 100%; margin: auto; }
     h1 { margin: 0 0 6px; font-size: clamp(22px, 4vw, 34px); }
     p { margin: 0; color: #9eafc2; }
@@ -375,6 +382,7 @@ def main() -> int:
   <main>
     <header><h1>MODEL_NAME</h1><p>Native Sculta model · GLB · Metric units</p></header>
     <model-viewer src="./MODEL_FILE" camera-controls auto-rotate shadow-intensity="1" exposure="1" environment-image="neutral" interaction-prompt="auto" loading="eager" ar></model-viewer>
+    <video controls loop muted playsinline preload="metadata" src="./preview/turntable.mp4"></video>
     <footer>Independent generic smartphone design created with Sculta.</footer>
   </main>
 </body>

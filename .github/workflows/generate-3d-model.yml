@@ -197,6 +197,8 @@ jobs:
               "metadata": (model_rel / "metadata.json").as_posix(),
               "preview": (model_rel / "preview/phone.png").as_posix()
           }
+          if metadata.get("video"):
+              entry["video"] = (model_rel / metadata["video"]).as_posix()
           models = [m for m in index.get("models", []) if m.get("path") != entry["path"]]
           models.append(entry)
           index["models"] = sorted(models, key=lambda m: (m["category"], m["name"].lower()))
