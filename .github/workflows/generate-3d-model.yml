@@ -64,14 +64,25 @@ jobs:
       - name: Checkout main repository
         uses: actions/checkout@v4
         with:
-          fetch-depth: 1
+          fetch-depth: 2
 
       - name: Determine generation request file (on push)
         id: detect
         if: github.event_name == 'push'
         run: |
-          mapfile -t CHANGED_REQUESTS < <(git show --pretty="" --name-only HEAD | grep -E '^requests/.+\.json
-
+          mapfile -t CHANGED_REQUESTS < <(git show --pretty="" --name-only HEAD | grep -E '^requests/.+[.]json$' || true)
+          if [ "${#CHANGED_REQUESTS[@]}" -ne 1 ]; then
+            echo "::error::Expected exactly one changed request JSON in this push commit; found ${#CHANGED_REQUESTS[@]}."
+            printf '%s ' "${CHANGED_REQUESTS[@]}"
+            exit 1
+          fi
+          CHANGED="${CHANGED_REQUESTS[0]}"
+          if [ ! -f "$CHANGED" ]; then
+            echo "::error::Detected request file does not exist: $CHANGED"
+            exit 1
+          fi
+          echo "request_file=$CHANGED" >> "$GITHUB_OUTPUT"
+          echo "Detected request file: $CHANGED"
       - name: Set up Python 3.12
         uses: actions/setup-python@v5
         with:
