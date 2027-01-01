@@ -313,6 +313,36 @@ def main() -> int:
         "github_run_id": os.environ.get("GITHUB_RUN_ID"),
         "github_sha": os.environ.get("GITHUB_SHA"),
     }
+    metadata["viewer"] = "viewer.html"
+    viewer_html = """<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>""" + metadata["name"] + """ — 3D Viewer</title>
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; background: #0b111b; color: #eef4fa; font: 15px system-ui, sans-serif; }
+    main { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; padding: 20px; gap: 14px; }
+    header, footer { max-width: 1100px; width: 100%; margin: auto; }
+    h1 { margin: 0 0 6px; font-size: clamp(22px, 4vw, 34px); }
+    p { margin: 0; color: #9eafc2; }
+    model-viewer { width: 100%; height: min(76vh, 850px); min-height: 360px; background: radial-gradient(ellipse at center, #25364b, #0b111b 70%); border: 1px solid #26374a; border-radius: 18px; }
+    footer { font-size: 13px; color: #9eafc2; }
+  </style>
+</head>
+<body>
+  <main>
+    <header><h1>""" + metadata["name"] + """</h1><p>Native Sculta model · GLB · Metric units</p></header>
+    <model-viewer src="./""" + out_model_path.name + """" camera-controls auto-rotate shadow-intensity="1" exposure="1" environment-image="neutral" interaction-prompt="auto" loading="eager" ar></model-viewer>
+    <footer>Independent procedural fan interpretation. Not an official manufacturer asset.</footer>
+  </main>
+</body>
+</html>
+"""
+    (asset_dir / "viewer.html").write_text(viewer_html, encoding="utf-8")
+
     metadata_path = asset_dir / "metadata.json"
     metadata_path.write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
 
