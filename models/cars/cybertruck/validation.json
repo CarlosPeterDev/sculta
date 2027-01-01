@@ -1,0 +1,70 @@
+{
+  "valid": true,
+  "path": "models/cars/cybertruck/cybertruck.glb",
+  "size_bytes": 556780,
+  "size_mb": 0.531,
+  "gltf_version": "2.0",
+  "generator": "sculta-core 0.6.0",
+  "scenes": 1,
+  "nodes": 35,
+  "meshes": 29,
+  "primitives": 29,
+  "vertices": 11450,
+  "triangles": 19396,
+  "materials": 21,
+  "material_names": [
+    "pickup_bed_liner",
+    "stainless_steel_body",
+    "brake_caliper_red",
+    "stainless_steel_cabin",
+    "black_flush_handles",
+    "dark_badge",
+    "dark_aero_trim",
+    "white_led_emission",
+    "front_light_housing",
+    "smoked_safety_glass",
+    "mirror_dark_trim",
+    "red_led_emission",
+    "rear_light_housing",
+    "machined_rim_edge",
+    "satin_alloy_wheels",
+    "amber_marker_led",
+    "panoramic_roof_glass",
+    "all_terrain_rubber_tire",
+    "chassis_dark_coating",
+    "stainless_wheel_arch_trim",
+    "wheel_hub_dark"
+  ],
+  "textures": 0,
+  "images": 0,
+  "missing_images": 0,
+  "primitives_with_normals": 29,
+  "primitives_with_uvs": 0,
+  "primitives_with_material": 29,
+  "extensions_used": [
+    "KHR_materials_emissive_strength",
+    "KHR_materials_transmission"
+  ],
+  "dimensions_m": {
+    "x": 6.18,
+    "y": 2.1995,
+    "z": 2.43
+  },
+  "bounds_m": {
+    "min": [
+      -3.09,
+      0.02,
+      -1.215
+    ],
+    "max": [
+      3.09,
+      2.2195,
+      1.215
+    ]
+  },
+  "errors": [],
+  "warnings": [
+    "29/29 primitives missing TEXCOORD_0",
+    "GLB defines 0 embedded textures (flat factor-only PBR)"
+  ]
+}

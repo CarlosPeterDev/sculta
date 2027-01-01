@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0",
+  "generated_at_utc": "2027-01-01T17:05:31.713898+00:00",
+  "engine": "sculta",
+  "sculta_command": "./target/release/sculta",
+  "prompt": "Create a highly detailed, realistic Cybertruck-inspired angular stainless-steel electric pickup truck. Preserve the distinctive faceted wedge silhouette, sharp geometric stainless body panels, sloped panoramic cabin, dark panoramic glass, large all-terrain tires, machined alloy wheels, detailed wheel arches, pickup bed with liner and side rails, continuous white front LED light bar, red rear light bar, mirrors, handles, bumpers and underbody. Use realistic PBR materials and premium automotive proportions. Export a complete multi-part scene as a game-ready GLB with embedded textures and five preview views.",
+  "format": "glb",
+  "quality": "high",
+  "source_script": "models/cars/cybertruck/cybertruck.sculta",
+  "destination": "models/cars/cybertruck/cybertruck.glb",
+  "previews": [
+    "preview/quad.png",
+    "preview/front.png",
+    "preview/side.png",
+    "preview/rear.png",
+    "preview/iso.png"
+  ],
+  "pbr_enrichment": null,
+  "validation_summary": {
+    "valid": true,
+    "size_bytes": 556780,
+    "triangles": 19396,
+    "vertices": 11450,
+    "materials": 21,
+    "textures": 0,
+    "dimensions_m": {
+      "x": 6.18,
+      "y": 2.1995,
+      "z": 2.43
+    }
+  },
+  "custom_metadata": {
+    "category": "vehicles",
+    "vehicle_type": "electric_pickup",
+    "design_reference": "angular stainless-steel electric pickup",
+    "style": "realistic-futuristic-industrial",
+    "target_use": "game-asset",
+    "units": "meters",
+    "wheelbase_m": 3.8,
+    "scene": "multi-part"
+  },
+  "github_run_id": "53170209469",
+  "github_sha": "23e947fa50d4b6e6f85aa5c297fb70f5e4bca3bf"
+}
