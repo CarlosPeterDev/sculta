@@ -187,7 +187,7 @@ def build_model():
     for xc in (1.62,-1.62):
         # lower contour travels from the outer front edge toward the rear
         for i in range(1,25):
-            a=math.pi*1.5 + math.pi*i/24
+            a=math.pi*i/24
             profile.append((xc+.535*math.cos(a), .62+.535*math.sin(a)))
         if xc==1.62:
             profile.append((-.99,.68))
