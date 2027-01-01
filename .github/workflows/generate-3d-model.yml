@@ -250,7 +250,7 @@ jobs:
           print("```json")
           print(json.dumps({
               "status": summary.get("status"),
-              "branch": "generated-assets",
+              "branch": "main",
               "commit_sha": commit_sha,
               "file_path": summary.get("destination"),
               "download_url": download_url,
