@@ -82,13 +82,6 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install Blender for high-fidelity vehicle generation
-        if: ${{ github.event_name == 'workflow_dispatch' && contains(inputs.metadata_json, 'blender') }}
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y blender python3-numpy python3-pil
-          blender --background --factory-startup --python-expr "import sys; print('Blender Python:', sys.version); import numpy; print('NumPy:', numpy.__version__)"
-
       - name: Install pure-CPU PBR texture & validation dependencies
         run: |
           python3 -m pip install --upgrade pip
@@ -98,17 +91,14 @@ jobs:
         run: python3 -m unittest discover -s scripts/tests -v
 
       - name: Set up Rust toolchain
-        if: ${{ !(github.event_name == 'workflow_dispatch' && contains(inputs.metadata_json, 'blender')) }}
         uses: dtolnay/rust-toolchain@stable
 
       - name: Cache Rust build artifacts
-        if: ${{ !(github.event_name == 'workflow_dispatch' && contains(inputs.metadata_json, 'blender')) }}
         uses: Swatinem/rust-cache@v2
         with:
           shared-key: "sculta-cli-release"
 
       - name: Build Sculta CLI from this fork
-        if: ${{ !(github.event_name == 'workflow_dispatch' && contains(inputs.metadata_json, 'blender')) }}
         run: cargo build --release --bin sculta
 
       - name: Run cloud 3D model generation
@@ -126,7 +116,6 @@ jobs:
           REQUEST_FILE: ${{ steps.detect.outputs.request_file }}
         run: |
           set -euo pipefail
-          export PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}"
           mkdir -p out
           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             # Pass user-controlled values through environment variables, never interpolate
