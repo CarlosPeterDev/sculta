@@ -45,7 +45,7 @@ flowchart TD
 | GitHub cloud generation | A Sculta fork with Actions enabled | Actions artifact; optionally your model repository |
 | Browse the public collection | Open the public [3D Models repository](https://github.com/CarlosPeterDev/3D_Models) | Download from that repository |
 
-> **Important:** GitHub Actions is an on-demand job runner, not an always-on hosted AI agent or persistent MCP endpoint. To keep an agent online continuously, deploy Sculta's HTTP/MCP integration on infrastructure you control. See [cloud/server deployment](docs/how-to/deploy-http-server.md).
+> **Important:** The MCP server is a separate interactive integration that your AI agent connects to locally or on a host you control. GitHub Actions is an on-demand build runner: it does not host the agent or provide an always-on MCP endpoint. For a persistent remote Sculta HTTP service, deploy `sculta-server` on infrastructure you control; see [cloud/server deployment](docs/how-to/deploy-http-server.md).
 
 ## Quick start
 
@@ -83,7 +83,7 @@ The `--root` option confines agent file operations to the chosen project directo
 ## What's new in this creator fork
 
 - **Request-driven generation:** add one JSON request under `requests/` and push it to `main`; the request workflow detects that changed file and runs the pipeline.
-- **Manual generation:** use **Actions → Generate 3D Model (On-Demand) → Run workflow** to submit a prompt, format, quality preset, output path, script path and optional metadata.
+- **Manual generation:** use **Actions → Generate 3D Model (On-Demand) → Run workflow** to select a prompt, format, quality preset, output path, an existing Sculta-Pipe source file in the repository, and optional metadata. The workflow executes the source file; it does not ask an AI model to invent the geometry from the prompt.
 - **Validation before publishing:** generated packages pass the pipeline's validation before they can be published.
 - **Visual output:** the generation pipeline creates previews and a turntable video when supported by the model pipeline.
 - **Auditable artifacts:** every successful generation uploads the model package and generation summary to the Actions run, even when marketplace publishing has not been configured.
@@ -115,7 +115,7 @@ flowchart LR
 
 ### Request-driven generation
 
-Add a JSON file under `requests/` using the schema accepted by [scripts/cloud_generate.py](scripts/cloud_generate.py), then commit exactly one changed request JSON per push to `main`. The workflow rejects multiple changed request files in one commit to avoid ambiguous publishing.
+First have your AI agent create and verify a Sculta-Pipe source file in your fork (for example, `models/electronics/phones/my-phone/my-phone.sculta`). Then add a JSON file under `requests/` that points to that committed source file. Commit the source file and exactly one changed request JSON together, and push to `main`. The workflow detects the request JSON, builds the native Sculta CLI, executes the referenced source file, renders and validates the result, uploads an artifact, and optionally publishes it. It does not call an external AI model: the AI agent is responsible for writing the Sculta-Pipe source.
 
 Example request shape (check the generator for the exact accepted schema):
 
@@ -128,13 +128,13 @@ Example request shape (check the generator for the exact accepted schema):
   "script_path": "models/electronics/phones/my-phone/my-phone.sculta",
   "metadata": {
     "category": "electronics",
-    "subcategory": "phones",
+    "subcategory": "smartphones",
     "description": "A detailed smartphone model"
   }
 }
 ```
 
-Do not put secrets or private data in request files.
+Do not put secrets or private data in request files. The `script_path` must point to a real file committed in the same repository; otherwise generation fails. The example path is illustrative, not a pre-created file.
 
 ## Local command line
 
