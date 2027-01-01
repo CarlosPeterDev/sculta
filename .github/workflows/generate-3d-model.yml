@@ -142,6 +142,17 @@ jobs:
               --summary-json out/generation_summary.json
           fi
 
+      - name: Upload generated model package for visual QA
+        if: always() && steps.gen.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: sculta-generated-model-${{ github.run_id }}
+          path: |
+            out/models/
+            out/generation_summary.json
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Publish package to 3D Models marketplace
         id: publish
         env:
@@ -165,30 +176,32 @@ jobs:
 
           python3 - "$ASSET_DIR" <<'PY'
           import json, pathlib, sys
-          asset_dir = pathlib.Path(sys.argv[1])
+          model_rel = pathlib.Path(sys.argv[1])
+          marketplace_root = pathlib.Path("../marketplace")
+          asset_dir = marketplace_root / model_rel
           metadata = json.loads((asset_dir / "metadata.json").read_text())
-          index_path = pathlib.Path("catalog/index.json")
+          index_path = marketplace_root / "catalog/index.json"
           index = json.loads(index_path.read_text())
           entry = {
               "name": metadata["name"],
               "category": metadata["category"],
               "subcategory": metadata.get("subcategory"),
-              "path": asset_dir.as_posix(),
+              "path": model_rel.as_posix(),
               "format": metadata["format"],
               "destination": metadata["destination"],
-              "metadata": (asset_dir / "metadata.json").as_posix(),
-              "preview": (asset_dir / "preview/phone.png").as_posix()
+              "metadata": (model_rel / "metadata.json").as_posix(),
+              "preview": (model_rel / "preview/phone.png").as_posix()
           }
           models = [m for m in index.get("models", []) if m.get("path") != entry["path"]]
           models.append(entry)
           index["models"] = sorted(models, key=lambda m: (m["category"], m["name"].lower()))
-          index_path.write_text(json.dumps(index, indent=2) + "\\n")
+          index_path.write_text(json.dumps(index, indent=2) + "\n")
           PY
 
           cd ../marketplace
           git config user.name "sculta-creator[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "$ASSET_DIR"
+          git add "$ASSET_DIR" catalog/index.json
           if git diff --cached --quiet; then
             echo "No marketplace changes detected."
             COMMIT_SHA=$(git rev-parse HEAD)
