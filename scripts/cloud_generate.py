@@ -119,12 +119,11 @@ def render_previews(
     size: int,
     strict: bool,
     scene: bool,
+    view_map: dict[str, str] | None = None,
 ) -> list[str]:
     preview_dir.mkdir(parents=True, exist_ok=True)
-    # Sculta's default vehicle axes are X=length, Y=width, Z=up.
-    # Therefore the X-facing views are the truck ends, while front/back
-    # render views are the two side elevations.
-    views = {
+    # Keep vehicle labels compatible; phone assets use the display/back faces.
+    views = view_map or {
         "quad": "quad",
         "front": "left",
         "side": "front",
@@ -293,6 +292,11 @@ def main() -> int:
         size=int(preset["render_size"]),
         strict=req["strict"],
         scene=req["scene"],
+        view_map=(
+            {"quad": "quad", "front": "front", "side": "right", "rear": "back", "iso": "iso"}
+            if req["metadata"].get("subcategory") == "smartphones"
+            else None
+        ),
     )
     turntable_video = render_turntable_video(sculta_cmd, script_text, preview_dir, int(preset["render_size"]), req["strict"], req["scene"])
     phone_preview = create_mobile_preview(preview_dir, int(preset["render_size"]))

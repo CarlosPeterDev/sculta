@@ -2,8 +2,8 @@
   "prompt": "Highly detailed photorealistic generic premium smartphone with titanium perimeter frame, curved corners, front OLED glass and restrained UI, graphite rear glass, triple rear camera optics with metal rings and flash, front punch-hole camera, tactile side buttons, USB-C port, speaker perforations and antenna seams. Accurate 158 x 76 x 9.8 mm proportions. No manufacturer logos or trademarked industrial design.",
   "format": "glb",
   "quality": "high",
-  "destination": "models/phones/sculta-reference-phone/sculta-reference-phone.glb",
-  "script_path": "models/phones/sculta-reference-phone/sculta-reference-phone.sculta",
+  "destination": "models/electronics/phones/sculta-reference-phone/sculta-reference-phone.glb",
+  "script_path": "models/electronics/phones/sculta-reference-phone/sculta-reference-phone.sculta",
   "metadata": {"category":"electronics","subcategory":"smartphones","description":"Independent premium smartphone reference model generated natively by Sculta.","license":"MIT"},
   "strict": true,
   "scene": true

@@ -85,19 +85,19 @@ jobs:
           python scripts/cloud_generate.py \
             --prompt "Photorealistic premium smartphone with titanium frame, OLED display, triple camera system, buttons, USB-C port and speaker details." \
             --format glb --quality high \
-            --destination models/phones/sculta-reference-phone/sculta-reference-phone.glb \
-            --script-path models/phones/sculta-reference-phone/sculta-reference-phone.sculta \
+            --destination models/electronics/phones/sculta-reference-phone/sculta-reference-phone.glb \
+            --script-path models/electronics/phones/sculta-reference-phone/sculta-reference-phone.sculta \
             --metadata-json '{"category":"electronics","subcategory":"smartphones","description":"Independent premium smartphone reference model generated natively by Sculta.","license":"MIT"}' \
             --sculta-bin ./target/release/sculta --output-root out --summary-json out/generation_summary.json
-          test -s out/models/phones/sculta-reference-phone/sculta-reference-phone.glb
-          test -s out/models/phones/sculta-reference-phone/preview/turntable.mp4
-          ffprobe -v error -show_entries format=duration -of csv=p=0 out/models/phones/sculta-reference-phone/preview/turntable.mp4
+          test -s out/models/electronics/phones/sculta-reference-phone/sculta-reference-phone.glb
+          test -s out/models/electronics/phones/sculta-reference-phone/preview/turntable.mp4
+          ffprobe -v error -show_entries format=duration -of csv=p=0 out/models/electronics/phones/sculta-reference-phone/preview/turntable.mp4
       - name: Upload phone model, previews and turntable video
         uses: actions/upload-artifact@v4
         with:
           name: sculta-reference-phone-${{ github.sha }}
           path: |
-            out/models/phones/sculta-reference-phone/
+            out/models/electronics/phones/sculta-reference-phone/
             out/generation_summary.json
           if-no-files-found: error
           retention-days: 14

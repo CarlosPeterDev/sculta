@@ -71,7 +71,7 @@ Reuse the existing crates; avoid adding unnecessary new crates:
 
 ## First end-to-end production asset: Sculta Reference Phone
 
-- Editable source: `models/phones/sculta-reference-phone/sculta-reference-phone.sculta` in this creator repository.
+- Editable source: `models/electronics/phones/sculta-reference-phone/sculta-reference-phone.sculta` in this creator repository.
 - Generation request: `requests/phones/sculta-reference-phone.json`.
 - Output package: GLB + editable source + metadata + validation + native Sculta multi-angle previews + a 72-frame MP4 turntable render.
 - Pull-request CI builds the native CLI, runs pipeline tests, generates the phone with Sculta itself, validates the GLB, verifies the MP4, and uploads the complete package as a workflow artifact.
