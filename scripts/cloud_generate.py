@@ -14,6 +14,7 @@ import datetime as dt
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -153,6 +154,29 @@ def render_previews(
     return generated
 
 
+def render_turntable_video(sculta_cmd: list[str], script_text: str, preview_dir: Path, size: int, strict: bool, scene: bool, frames: int = 72) -> Path:
+    """Render a native Sculta camera orbit and encode it as an MP4 video."""
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        raise RuntimeError("ffmpeg is required to encode the Sculta turntable video")
+    frame_dir = preview_dir / "turntable_frames"
+    cmd = [*sculta_cmd, "render", *(["--strict"] if strict else []), *(["--scene"] if scene else []),
+           "--turntable", str(frames), "--size", str(min(size, 768)), "--out", str(frame_dir)]
+    result = run_cmd(cmd, stdin_text=script_text)
+    if result.returncode != 0 or not (frame_dir / "frame_0000.png").is_file() or not (frame_dir / f"frame_{frames-1:04d}.png").is_file():
+        raise RuntimeError("Sculta turntable rendering failed or produced an incomplete frame sequence")
+    video_path = preview_dir / "turntable.mp4"
+    encode = [ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-framerate", "24",
+              "-start_number", "0", "-i", str(frame_dir / "frame_%04d.png"), "-frames:v", str(frames),
+              "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p",
+              "-movflags", "+faststart", "-metadata", "title=Sculta native 3D turntable", str(video_path)]
+    encoded = run_cmd(encode)
+    if encoded.returncode != 0 or not video_path.is_file() or video_path.stat().st_size == 0:
+        raise RuntimeError("FFmpeg failed to encode the Sculta turntable video")
+    shutil.rmtree(frame_dir, ignore_errors=True)
+    return video_path
+
+
 def create_mobile_preview(preview_dir: Path, size: int) -> str | None:
     """Compose a portrait marketplace hero image from Sculta native ISO render."""
     source = preview_dir / "iso.png"
@@ -270,6 +294,7 @@ def main() -> int:
         strict=req["strict"],
         scene=req["scene"],
     )
+    turntable_video = render_turntable_video(sculta_cmd, script_text, preview_dir, int(preset["render_size"]), req["strict"], req["scene"])
     phone_preview = create_mobile_preview(preview_dir, int(preset["render_size"]))
     if phone_preview:
         previews.append(phone_preview)
@@ -308,6 +333,7 @@ def main() -> int:
         "source_script": req["script_path"],
         "destination": str(dest_rel).replace("\\", "/"),
         "previews": previews,
+        "video": turntable_video.relative_to(asset_dir).as_posix(),
         "pbr_enrichment": pbr_enrichment,
         "validation_summary": {
             "valid": validation.get("valid", False),
@@ -357,17 +383,18 @@ def main() -> int:
 
     package_readme = (
         "# " + metadata["name"] + "\n\n"
-        "A procedural electric-pickup model authored and evaluated with the native Sculta engine.\n\n"
+        "A procedural 3D asset authored and evaluated with the native Sculta engine.\n\n"
         "## Package contents\n\n"
         "- " + out_model_path.name + " — GLB model.\n"
         "- " + out_model_path.stem + ".sculta — editable native Sculta-Pipe source.\n"
         "- preview/phone.png — portrait marketplace preview.\n"
+        "- preview/turntable.mp4 — 72-frame native Sculta orbit render.\n"
         "- preview/iso.png, front.png, side.png, rear.png — Sculta-rendered views.\n"
         "- metadata.json — generation metadata.\n"
         "- validation.json — automated export validation.\n\n"
         "## Technical details\n\n"
         "- Units: meters\n- Format: glTF 2.0 binary (GLB)\n- Creator: Sculta native Rust engine\n"
-        "- Design: independent Cybertruck-inspired fan interpretation; not an official Tesla asset.\n\n"
+        "- Design: independent procedural model created with Sculta.\n\n"
         "## License\n\nReview the asset-specific license before redistribution or commercial use.\n"
     )
     (asset_dir / "README.md").write_text(package_readme, encoding="utf-8")
@@ -378,6 +405,7 @@ def main() -> int:
         "metadata_path": str(dest_rel.parent / "metadata.json").replace("\\", "/"),
         "validation_path": str(dest_rel.parent / "validation.json").replace("\\", "/"),
         "previews": [str(dest_rel.parent / p).replace("\\", "/") for p in previews],
+        "video": (dest_rel.parent / "preview" / "turntable.mp4").as_posix(),
         "validation": validation,
     }
     if args.summary_json:

@@ -7,7 +7,7 @@ This document maps the approved Scult production-engine upgrade onto the existin
 - **Repository A (Engine):** `CarlosPeterDev/sculta` (pure-Rust headless 3D modeling engine)
 - **Repository B (Marketplace):** `CarlosPeterDev/3D_Models` (catalog schema, CI validation, published packages)
 - **Protected branches (do not delete):** `main`, `generated-assets`, `cybertruck-realism-qa`
-- **Dev environment added on this branch:** `.devcontainer/devcontainer.json` (GitHub Codespaces / VS Code Dev Containers) and `.github/workflows/production-upgrade-check.yml` (Rust CI verification on `feat/**` branches and PRs)
+- **Dev environment added on this branch:** `.devcontainer/devcontainer.json` (GitHub Codespaces / VS Code Dev Containers). The existing `.github/workflows/ci.yml` is the authoritative PR CI; no separate `production-upgrade-check.yml` is present.
 
 > **Important Note on Source Reads & Verification:** This plan is mapped to the live repository directory tree, crate layout, and file sizes/SHAs verified via GitHub API. Existing `.rs` file bodies must be read in full inside the Rust environment (Codespaces / local clone) before editing any existing file. No Rust compilation or test run has been claimed in this commit; CI runs automatically on this pull request.
 
@@ -37,7 +37,7 @@ Reuse the existing crates; avoid adding unnecessary new crates:
 
 ### Milestone A — Native PBR Material System (`sculta-core`)
 - **Existing modules:** `crates/sculta-core/src/scene.rs`, `crates/sculta-core/src/export.rs`, `crates/sculta-core/src/formats/usd.rs`, `scripts/enrich_glb_pbr.py` (reference workflow only)
-- **New modules:** `crates/sculta-core/src/material.rs` (PBR parameters: base color, metallic, roughness, normal, height/displacement, AO, opacity, transmission, IOR, clearcoat, anisotropy, SSS, emission, thin-film; real-world preset catalog)
+- **Existing material system:** extend `crates/sculta-core/src/mesh.rs` `Material` (already includes base color, metallic, roughness, emission, transmission, IOR, double-sided and base/emissive texture slots). Do not introduce a duplicate `material.rs` abstraction. Add missing normal, metallic-roughness, occlusion and clearcoat support only where the renderer/exporters can preserve it.
 - **CLI / MCP:** Material assign/inspect/preset subcommands in `sculta-cli/src/main.rs` and typed JSON tools in `sculta-mcp/src/main.rs`
 - **Tests:** Round-trip serialization in native scene format, glTF/GLB PBR export invariants, physical bounds validation
 
@@ -69,6 +69,21 @@ Reuse the existing crates; avoid adding unnecessary new crates:
 - **Existing modules:** `crates/sculta-cli/src/ledger.rs`, `crates/sculta-server`, `integrations/agent_client.py`
 - **Scope:** Job IDs, progress state, cancellation, resumable multi-stage pipelines (generate -> material -> light -> QA -> render -> export -> package), resource telemetry, and safe publishing handoff to `CarlosPeterDev/3D_Models` using scoped GitHub auth without ever writing secrets to source or logs
 
-## Next Step to Execute Milestone A
+## First end-to-end production asset: Sculta Reference Phone
 
-Open this branch in **GitHub Codespaces** (uses `.devcontainer/devcontainer.json`) or clone `feat/production-engine-foundation` locally with Rust installed, inspect `crates/sculta-core/src/lib.rs`, `scene.rs`, and `render.rs` in full, and begin Milestone A (`material.rs`) with `cargo test -p sculta-core`.
+- Editable source: `models/phones/sculta-reference-phone/sculta-reference-phone.sculta` in this creator repository.
+- Generation request: `requests/phones/sculta-reference-phone.json`.
+- Output package: GLB + editable source + metadata + validation + native Sculta multi-angle previews + a 72-frame MP4 turntable render.
+- Pull-request CI builds the native CLI, runs pipeline tests, generates the phone with Sculta itself, validates the GLB, verifies the MP4, and uploads the complete package as a workflow artifact.
+- After merge, the existing request-file workflow publishes the validated package to `CarlosPeterDev/3D_Models`; the creator repository retains the editable source and request.
+- A successful export alone is not visual sign-off; inspect the rendered phone for realistic proportions and distinct physical components.
+
+## Next Steps
+
+1. Extend existing `mesh::Material` through the renderer and exporters; do not create a parallel material model.
+2. Improve procedural textures and preserve glTF PBR texture channels.
+3. Add lighting/path-tracing and multi-pass render capabilities.
+4. Add automated mesh QA, turntable visual regression, and safe marketplace publishing.
+5. Keep Sculta headless and independent of Blender at runtime.
+
+The existing `.github/workflows/ci.yml` is the PR gate. The cloud generation workflow is the publishing path, triggered by the request file after it reaches `main`.

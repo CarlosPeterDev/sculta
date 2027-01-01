@@ -1,0 +1,59 @@
+# Sculta Reference Phone — generic premium smartphone, units in meters
+# Z is the long axis; front display faces -Y; rear cameras face +Y.
+# Envelope: 158 x 76 x 9.8 mm.
+
+frame = box(0.076, 0.0098, 0.158) | bevel(all, 0.0042, segs=6) | mat("frame_titanium", color=(0.30, 0.33, 0.38), metallic=0.94, roughness=0.22)
+rear_cover = box(0.073, 0.00075, 0.154) | bevel(all, 0.0036, segs=6) | mat("rear_graphite_glass", color=(0.035, 0.045, 0.065), metallic=0.18, roughness=0.16, transmission=0.18, ior=1.50) | move(0, 0.00505, 0)
+display_glass = box(0.0695, 0.00065, 0.1505) | bevel(all, 0.0040, segs=6) | mat("display_glass", color=(0.018, 0.026, 0.052), metallic=0.10, roughness=0.055, transmission=0.12, ior=1.52) | move(0, -0.00505, 0)
+
+camera_island = box(0.022, 0.0009, 0.054) | bevel(all, 0.0045, segs=5) | mat("camera_island_ceramic", color=(0.055, 0.065, 0.085), metallic=0.30, roughness=0.20) | move(-0.021, 0.00575, 0.035)
+camera_rings = union([
+    cyl(0.0064, 0.0013, segs=48, axis=y, at=(-0.021, 0.00665, 0.055)),
+    cyl(0.0064, 0.0013, segs=48, axis=y, at=(-0.021, 0.00665, 0.035)),
+    cyl(0.0064, 0.0013, segs=48, axis=y, at=(-0.021, 0.00665, 0.015)),
+]) | mat("camera_ring_anodized", color=(0.48, 0.52, 0.58), metallic=0.88, roughness=0.19)
+camera_lenses = union([
+    cyl(0.00465, 0.0012, segs=48, axis=y, at=(-0.021, 0.00755, 0.055)),
+    cyl(0.00465, 0.0012, segs=48, axis=y, at=(-0.021, 0.00755, 0.035)),
+    cyl(0.00465, 0.0012, segs=48, axis=y, at=(-0.021, 0.00755, 0.015)),
+]) | mat("camera_lens_glass", color=(0.012, 0.035, 0.075), metallic=0.28, roughness=0.045, transmission=0.48, ior=1.72)
+camera_apertures = union([
+    cyl(0.0017, 0.0005, segs=32, axis=y, at=(-0.021, 0.00825, 0.055)),
+    cyl(0.0017, 0.0005, segs=32, axis=y, at=(-0.021, 0.00825, 0.035)),
+    cyl(0.0017, 0.0005, segs=32, axis=y, at=(-0.021, 0.00825, 0.015)),
+]) | mat("camera_aperture_black", color=(0.003, 0.006, 0.012), metallic=0.08, roughness=0.08)
+camera_flash = cyl(0.0022, 0.0007, segs=32, axis=y, at=(-0.021, 0.0067, -0.001)) | mat("dual_tone_led_flash", color=(0.95, 0.83, 0.62), metallic=0.05, roughness=0.18, emissive=(0.8, 0.65, 0.42), emissive_strength=0.35)
+
+status_bar = box(0.052, 0.00022, 0.0010, at=(0, -0.00552, 0.071)) | mat("ui_status_white", color=(0.78, 0.84, 0.94), roughness=0.55)
+front_camera_ring = cyl(0.0030, 0.00065, segs=40, axis=y, at=(0, -0.00572, 0.068)) | mat("front_camera_bezel", color=(0.22, 0.25, 0.31), metallic=0.72, roughness=0.22)
+front_camera_lens = cyl(0.0019, 0.0008, segs=40, axis=y, at=(0, -0.00615, 0.068)) | mat("front_camera_lens", color=(0.008, 0.025, 0.052), roughness=0.045, transmission=0.35, ior=1.65)
+search_widget = box(0.057, 0.00025, 0.010, at=(0, -0.00555, 0.048)) | bevel(all, 0.0045, segs=4) | mat("ui_search_widget", color=(0.105, 0.13, 0.19), roughness=0.48)
+weather_widget = box(0.057, 0.00025, 0.020, at=(0, -0.00555, 0.021)) | bevel(all, 0.0045, segs=4) | mat("ui_weather_widget", color=(0.075, 0.12, 0.21), roughness=0.50)
+dock_backplate = box(0.060, 0.00025, 0.016, at=(0, -0.00555, -0.057)) | bevel(all, 0.006, segs=4) | mat("ui_dock_glass", color=(0.11, 0.14, 0.20), roughness=0.35)
+icon_phone = box(0.008, 0.00035, 0.008, at=(-0.021, -0.00578, -0.057)) | bevel(all, 0.002, segs=3) | mat("ui_icon_green", color=(0.16, 0.68, 0.43))
+icon_chat = box(0.008, 0.00035, 0.008, at=(-0.007, -0.00578, -0.057)) | bevel(all, 0.002, segs=3) | mat("ui_icon_blue", color=(0.20, 0.48, 0.92))
+icon_gallery = box(0.008, 0.00035, 0.008, at=(0.007, -0.00578, -0.057)) | bevel(all, 0.002, segs=3) | mat("ui_icon_pink", color=(0.82, 0.32, 0.50))
+icon_music = box(0.008, 0.00035, 0.008, at=(0.021, -0.00578, -0.057)) | bevel(all, 0.002, segs=3) | mat("ui_icon_violet", color=(0.48, 0.35, 0.88))
+icon_map = box(0.009, 0.00035, 0.009, at=(-0.021, -0.00578, -0.006)) | bevel(all, 0.002, segs=3) | mat("ui_icon_map", color=(0.18, 0.58, 0.48))
+icon_camera = box(0.009, 0.00035, 0.009, at=(0.0, -0.00578, -0.006)) | bevel(all, 0.002, segs=3) | mat("ui_icon_camera", color=(0.70, 0.48, 0.27))
+icon_settings = box(0.009, 0.00035, 0.009, at=(0.021, -0.00578, -0.006)) | bevel(all, 0.002, segs=3) | mat("ui_icon_settings", color=(0.48, 0.56, 0.68))
+
+power_button = box(0.0018, 0.0030, 0.014, at=(0.0387, 0.0002, 0.026)) | bevel(all, 0.0008, segs=3) | mat("button_titanium", color=(0.53, 0.57, 0.63), metallic=0.92, roughness=0.24)
+volume_up = box(0.0018, 0.0030, 0.011, at=(-0.0387, 0.0002, 0.040)) | bevel(all, 0.0008, segs=3) | mat("button_titanium", color=(0.53, 0.57, 0.63), metallic=0.92, roughness=0.24)
+volume_down = box(0.0018, 0.0030, 0.011, at=(-0.0387, 0.0002, 0.025)) | bevel(all, 0.0008, segs=3) | mat("button_titanium", color=(0.53, 0.57, 0.63), metallic=0.92, roughness=0.24)
+sim_tray = box(0.00045, 0.024, 0.0012, at=(0.0381, 0.0, -0.035)) | bevel(all, 0.0002, segs=2) | mat("sim_tray_seam", color=(0.045, 0.052, 0.065), metallic=0.35, roughness=0.55)
+
+usb_c_recess = box(0.012, 0.0022, 0.0016, at=(0, 0, -0.0791)) | bevel(all, 0.0007, segs=3) | mat("usb_c_recess", color=(0.008, 0.010, 0.014), metallic=0.28, roughness=0.35)
+usb_c_inner = box(0.007, 0.0011, 0.00065, at=(0, 0, -0.07985)) | bevel(all, 0.00025, segs=2) | mat("usb_c_inner_metal", color=(0.46, 0.50, 0.56), metallic=0.95, roughness=0.22)
+speaker_holes = union([
+    cyl(0.00075, 0.0010, segs=16, axis=z, at=(-0.022, 0.0, -0.0792)),
+    cyl(0.00075, 0.0010, segs=16, axis=z, at=(-0.017, 0.0, -0.0792)),
+    cyl(0.00075, 0.0010, segs=16, axis=z, at=(-0.012, 0.0, -0.0792)),
+    cyl(0.00075, 0.0010, segs=16, axis=z, at=(0.012, 0.0, -0.0792)),
+    cyl(0.00075, 0.0010, segs=16, axis=z, at=(0.017, 0.0, -0.0792)),
+    cyl(0.00075, 0.0010, segs=16, axis=z, at=(0.022, 0.0, -0.0792)),
+]) | mat("speaker_grille_black", color=(0.012, 0.014, 0.018), roughness=0.72)
+top_microphone = cyl(0.0007, 0.0010, segs=16, axis=z, at=(0.025, 0.0, 0.0791)) | mat("microphone_aperture", color=(0.008, 0.010, 0.014), roughness=0.8)
+rear_mark = cyl(0.0042, 0.00055, segs=48, axis=y, at=(0.0, 0.00575, -0.035)) | mat("rear_mark_titanium", color=(0.45, 0.49, 0.56), metallic=0.88, roughness=0.25)
+antenna_top = box(0.073, 0.00018, 0.0008, at=(0, 0.0048, 0.073)) | mat("antenna_polymer", color=(0.08, 0.09, 0.11), roughness=0.65)
+antenna_bottom = box(0.073, 0.00018, 0.0008, at=(0, 0.0048, -0.073)) | mat("antenna_polymer", color=(0.08, 0.09, 0.11), roughness=0.65)

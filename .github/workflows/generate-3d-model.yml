@@ -101,6 +101,11 @@ jobs:
       - name: Build Sculta CLI from this fork
         run: cargo build --release --bin sculta
 
+      - name: Install FFmpeg for turntable video rendering
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
       - name: Run cloud 3D model generation
         id: gen
         env:
