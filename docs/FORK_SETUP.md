@@ -21,11 +21,15 @@ You only need to fork Sculta. You do not need to fork the original public model 
    - Name: `MODEL_MARKETPLACE_TOKEN`
    - Value: your token (never commit it).
 6. Keep the model repository's default branch named `main`, because the publisher pushes to `main`.
-7. Run **Actions → Generate 3D Model (On-Demand)**. The model and summary are uploaded as a workflow artifact. If the two publishing settings are valid, the workflow also updates the catalog and pushes the package to your model repository.
+7. Before running the manual workflow, commit a valid Sculta-Pipe source file to your fork. In **Actions → Generate 3D Model (On-Demand)**, set `script_path` to that existing file. The workflow executes the source; the prompt is descriptive metadata and does not invoke an external AI generator. The model and summary are uploaded as an artifact. If publishing settings are valid, the workflow also updates the catalog and pushes the package to your model repository.
 
 ## What happens without publishing configuration?
 
 Generation, validation and artifact upload still work. Publishing is skipped if `MODEL_MARKETPLACE_REPO` is not configured. If a destination is configured but the token is missing or lacks permission, publishing fails with an actionable error; generated artifacts remain available in the workflow run.
+
+## Request-driven cloud generation
+
+For automatic generation on push, your AI agent should first write and validate a `.sculta` source file in the fork. Commit that source file together with exactly one JSON request under `requests/`; the request's `script_path` must point to the committed source. Push the commit to `main`. The request workflow runs the source, validates and renders the output, then uploads an artifact and optionally publishes it. It does not itself call an AI model to create the source.
 
 ## Connect your AI agent
 
