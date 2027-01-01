@@ -4,7 +4,13 @@
   "quality": "high",
   "destination": "models/electronics/phones/sculta-reference-phone/sculta-reference-phone.glb",
   "script_path": "models/phones/sculta-reference-phone/sculta-reference-phone.sculta",
-  "metadata": {"category":"electronics","subcategory":"smartphones","description":"Independent premium smartphone reference model generated natively by Sculta.","license":"MIT"},
+  "metadata": {
+    "category": "electronics",
+    "subcategory": "smartphones",
+    "description": "Independent premium smartphone reference model generated natively by Sculta.",
+    "license": "MIT",
+    "design_revision": "1.0"
+  },
   "strict": true,
   "scene": true
 }
