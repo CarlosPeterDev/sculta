@@ -208,8 +208,8 @@ def create_mobile_preview(preview_dir: Path, size: int) -> str | None:
         sub_font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 18)
     except OSError:
         title_font, sub_font = ImageFont.load_default(), ImageFont.load_default()
-    draw.text((64, 66), "CYBERTRUCK", font=title_font, fill=(238,244,250))
-    draw.text((68, 132), "SCULTA NATIVE 3D MODEL / ELECTRIC PICKUP", font=sub_font, fill=(142,165,188))
+    draw.text((64, 66), "SCULTA REFERENCE PHONE", font=title_font, fill=(238,244,250))
+    draw.text((68, 132), "NATIVE 3D MODEL / SMARTPHONE", font=sub_font, fill=(142,165,188))
     draw.line((68, 174, width-68, 174), fill=(64,82,101), width=2)
     draw.text((68, height-78), "GLB / METRIC SCALE / MOBILE PREVIEW", font=sub_font, fill=(142,165,188))
     canvas.save(preview_dir / "phone.png", format="PNG", optimize=True)
@@ -323,7 +323,7 @@ def main() -> int:
         "name": out_model_path.stem.replace("-", " ").title(),
         "category": req["metadata"].get("category", "uncategorized"),
         "subcategory": req["metadata"].get("subcategory"),
-        "license": "See package README; asset-specific license must be confirmed.",
+        "license": req["metadata"].get("license", "See package README; asset-specific license must be confirmed."),
         "generated_at_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
         "engine": "sculta",
         "sculta_command": " ".join(sculta_cmd),
@@ -363,7 +363,7 @@ def main() -> int:
     header, footer { max-width: 1100px; width: 100%; margin: auto; }
     h1 { margin: 0 0 6px; font-size: clamp(22px, 4vw, 34px); }
     p { margin: 0; color: #9eafc2; }
-    model-viewer { width: 100%; height: min(76vh, 850px); min-height: 360px; background: radial-gradient(ellipse at center, #25364b, #0b111b 70%); border: 1px solid #26374a; border-radius: 18px; }
+    model-viewer { width: 100%; height: min(62vh, 720px); min-height: 360px; background: radial-gradient(ellipse at center, #25364b, #0b111b 70%); border: 1px solid #26374a; border-radius: 18px; }\n    video { display: block; width: 100%; max-height: 420px; border: 1px solid #26374a; border-radius: 18px; background: #05080d; }
     footer { font-size: 13px; color: #9eafc2; }
   </style>
 </head>
@@ -371,7 +371,7 @@ def main() -> int:
   <main>
     <header><h1>MODEL_NAME</h1><p>Native Sculta model · GLB · Metric units</p></header>
     <model-viewer src="./MODEL_FILE" camera-controls auto-rotate shadow-intensity="1" exposure="1" environment-image="neutral" interaction-prompt="auto" loading="eager" ar></model-viewer>
-    <footer>Independent procedural fan interpretation. Not an official manufacturer asset.</footer>
+    <footer>Independent generic smartphone design created with Sculta.</footer>
   </main>
 </body>
 </html>

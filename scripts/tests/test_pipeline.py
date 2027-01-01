@@ -15,7 +15,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from cloud_generate import render_turntable_video, sanitize_destination
-from enrich_glb_pbr import _synthesize_maps, enrich_glb
+from enrich_glb_pbr import _classify_material, _synthesize_maps, enrich_glb
 from validate_glb import validate_glb
 
 
@@ -99,6 +99,12 @@ class TestPipeline(unittest.TestCase):
             sanitize_destination("../secret.glb")
         with self.assertRaises(ValueError):
             sanitize_destination("/etc/passwd")
+
+    def test_phone_material_names_map_to_physical_pbr_profiles(self) -> None:
+        self.assertEqual(_classify_material("frame_titanium"), "metallic_paint")
+        self.assertEqual(_classify_material("camera_ring_anodized"), "metallic_paint")
+        self.assertEqual(_classify_material("camera_lens_glass"), "glass")
+        self.assertEqual(_classify_material("front_camera_lens"), "glass")
 
     def test_all_pbr_profiles_generate_shape_consistent_maps(self) -> None:
         profiles = (
