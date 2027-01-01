@@ -1,0 +1,107 @@
+# Cybertruck-inspired angular electric pickup
+# Parametric, multi-part scene. Units: meters; internal axes: X length, Y width, Z up.
+units("m")
+
+# Main stainless-steel lower body and angular front/rear cladding.
+lower_body = box(5.85, 2.18, 0.78, at=(0, 0, 0.82)) | bevel(all, 0.10, segs=3) | mat("stainless_steel_body", color=(0.66, 0.69, 0.72), metallic=0.92, roughness=0.24)
+front_hood = box(1.55, 2.12, 0.18, at=(2.05, 0, 1.25)) | bevel(all, 0.045, segs=2) | mat("stainless_steel_body", color=(0.66, 0.69, 0.72), metallic=0.92, roughness=0.24)
+rear_tailgate = box(0.16, 2.12, 0.62, at=(-2.82, 0, 0.98)) | bevel(all, 0.035, segs=2) | mat("stainless_steel_body", color=(0.66, 0.69, 0.72), metallic=0.92, roughness=0.24)
+
+# Wedge cabin: loft sections are authored along local Z, then rotated onto vehicle X.
+_cabin_shape = loft([
+    (-1.28, [(-1.10, -0.86), (-1.10, 0.86), (-1.43, 0.62), (-1.43, -0.62)]),
+    (-0.55, [(-1.10, -0.86), (-1.10, 0.86), (-1.98, 0.62), (-1.98, -0.62)]),
+    (0.35,  [(-1.10, -0.86), (-1.10, 0.86), (-1.94, 0.62), (-1.94, -0.62)]),
+    (1.45,  [(-1.10, -0.86), (-1.10, 0.86), (-1.53, 0.62), (-1.53, -0.62)])
+]) | rot(0, 90, 0)
+cabin_shell = _cabin_shape | mat("stainless_steel_cabin", color=(0.68, 0.71, 0.74), metallic=0.94, roughness=0.22)
+
+# Dark panoramic glazing and angular windshield panels.
+side_glass_left = box(1.95, 0.035, 0.43, at=(0.30, 0.875, 1.60)) | rot(0, -7, 0) | mat("smoked_safety_glass", color=(0.025, 0.045, 0.065), metallic=0.28, roughness=0.08, transmission=0.28, ior=1.5)
+side_glass_right = box(1.95, 0.035, 0.43, at=(0.30, -0.875, 1.60)) | rot(0, -7, 0) | mat("smoked_safety_glass", color=(0.025, 0.045, 0.065), metallic=0.28, roughness=0.08, transmission=0.28, ior=1.5)
+rear_side_glass_left = box(0.52, 0.035, 0.32, at=(-0.94, 0.86, 1.52)) | mat("smoked_safety_glass", color=(0.025, 0.045, 0.065), metallic=0.28, roughness=0.08, transmission=0.28, ior=1.5)
+rear_side_glass_right = box(0.52, 0.035, 0.32, at=(-0.94, -0.86, 1.52)) | mat("smoked_safety_glass", color=(0.025, 0.045, 0.065), metallic=0.28, roughness=0.08, transmission=0.28, ior=1.5)
+front_windshield = box(0.055, 1.48, 0.62, at=(1.48, 0, 1.55)) | rot(0, -17, 0) | mat("smoked_safety_glass", color=(0.025, 0.045, 0.065), metallic=0.28, roughness=0.08, transmission=0.28, ior=1.5)
+rear_window = box(0.055, 1.35, 0.40, at=(-1.20, 0, 1.52)) | rot(0, 18, 0) | mat("smoked_safety_glass", color=(0.025, 0.045, 0.065), metallic=0.28, roughness=0.08, transmission=0.28, ior=1.5)
+roof_panel = box(1.75, 1.20, 0.075, at=(-0.05, 0, 1.98)) | bevel(all, 0.025, segs=2) | mat("panoramic_roof_glass", color=(0.035, 0.055, 0.075), metallic=0.18, roughness=0.08, transmission=0.20, ior=1.5)
+
+# Pickup bed: recessed dark floor, inner side walls and angular top rails.
+bed_floor = box(1.35, 1.56, 0.075, at=(-2.05, 0, 1.25)) | mat("pickup_bed_liner", color=(0.075, 0.085, 0.095), metallic=0.12, roughness=0.72)
+bed_wall_left = box(1.48, 0.09, 0.34, at=(-2.04, 0.94, 1.38)) | bevel(all, 0.025, segs=2) | mat("stainless_steel_body", color=(0.66, 0.69, 0.72), metallic=0.92, roughness=0.24)
+bed_wall_right = box(1.48, 0.09, 0.34, at=(-2.04, -0.94, 1.38)) | bevel(all, 0.025, segs=2) | mat("stainless_steel_body", color=(0.66, 0.69, 0.72), metallic=0.92, roughness=0.24)
+bed_front_bulkhead = box(0.08, 1.68, 0.32, at=(-1.28, 0, 1.37)) | mat("stainless_steel_body", color=(0.66, 0.69, 0.72), metallic=0.92, roughness=0.24)
+
+# Dark lower chassis, side steps and bumpers.
+undertray = box(4.85, 1.72, 0.16, at=(0, 0, 0.35)) | mat("chassis_dark_coating", color=(0.045, 0.05, 0.06), metallic=0.25, roughness=0.68)
+side_step_left = box(3.55, 0.16, 0.12, at=(0, 1.13, 0.38)) | bevel(all, 0.025, segs=2) | mat("dark_aero_trim", color=(0.055, 0.06, 0.07), metallic=0.32, roughness=0.48)
+side_step_right = box(3.55, 0.16, 0.12, at=(0, -1.13, 0.38)) | bevel(all, 0.025, segs=2) | mat("dark_aero_trim", color=(0.055, 0.06, 0.07), metallic=0.32, roughness=0.48)
+front_bumper = box(0.22, 2.05, 0.22, at=(2.98, 0, 0.48)) | bevel(all, 0.035, segs=2) | mat("dark_aero_trim", color=(0.055, 0.06, 0.07), metallic=0.32, roughness=0.48)
+rear_bumper = box(0.22, 2.05, 0.22, at=(-2.98, 0, 0.48)) | bevel(all, 0.035, segs=2) | mat("dark_aero_trim", color=(0.055, 0.06, 0.07), metallic=0.32, roughness=0.48)
+
+# Four large all-terrain tires, machined alloy wheels and hubs.
+tires = union([
+    torus(0.405, 0.135, segs=48, rings=20) | rot(90, 0, 0) | move(1.82, 1.08, 0.56),
+    torus(0.405, 0.135, segs=48, rings=20) | rot(90, 0, 0) | move(1.82, -1.08, 0.56),
+    torus(0.405, 0.135, segs=48, rings=20) | rot(90, 0, 0) | move(-1.82, 1.08, 0.56),
+    torus(0.405, 0.135, segs=48, rings=20) | rot(90, 0, 0) | move(-1.82, -1.08, 0.56)
+]) | mat("all_terrain_rubber_tire", color=(0.045, 0.05, 0.055), metallic=0.02, roughness=0.88)
+rims = union([
+    cyl(0.305, 0.16, segs=48, axis=y, at=(1.82, 1.08, 0.56)),
+    cyl(0.305, 0.16, segs=48, axis=y, at=(1.82, -1.08, 0.56)),
+    cyl(0.305, 0.16, segs=48, axis=y, at=(-1.82, 1.08, 0.56)),
+    cyl(0.305, 0.16, segs=48, axis=y, at=(-1.82, -1.08, 0.56))
+]) | mat("satin_alloy_wheels", color=(0.58, 0.62, 0.67), metallic=0.96, roughness=0.2)
+rim_lips = union([
+    torus(0.265, 0.025, segs=40, rings=12) | rot(90, 0, 0) | move(1.82, 1.17, 0.56),
+    torus(0.265, 0.025, segs=40, rings=12) | rot(90, 0, 0) | move(1.82, -1.17, 0.56),
+    torus(0.265, 0.025, segs=40, rings=12) | rot(90, 0, 0) | move(-1.82, 1.17, 0.56),
+    torus(0.265, 0.025, segs=40, rings=12) | rot(90, 0, 0) | move(-1.82, -1.17, 0.56)
+]) | mat("machined_rim_edge", color=(0.78, 0.80, 0.83), metallic=0.98, roughness=0.16)
+wheel_hubs = union([
+    cyl(0.105, 0.19, segs=32, axis=y, at=(1.82, 1.10, 0.56)),
+    cyl(0.105, 0.19, segs=32, axis=y, at=(1.82, -1.10, 0.56)),
+    cyl(0.105, 0.19, segs=32, axis=y, at=(-1.82, 1.10, 0.56)),
+    cyl(0.105, 0.19, segs=32, axis=y, at=(-1.82, -1.10, 0.56))
+]) | mat("wheel_hub_dark", color=(0.10, 0.12, 0.14), metallic=0.72, roughness=0.3)
+
+# Wheel-arch cladding and red brake calipers.
+wheel_arch_cladding = union([
+    torus(0.49, 0.045, segs=48, rings=14) | rot(90, 0, 0) | move(1.82, 1.095, 0.56),
+    torus(0.49, 0.045, segs=48, rings=14) | rot(90, 0, 0) | move(1.82, -1.095, 0.56),
+    torus(0.49, 0.045, segs=48, rings=14) | rot(90, 0, 0) | move(-1.82, 1.095, 0.56),
+    torus(0.49, 0.045, segs=48, rings=14) | rot(90, 0, 0) | move(-1.82, -1.095, 0.56)
+]) | mat("stainless_wheel_arch_trim", color=(0.62, 0.65, 0.69), metallic=0.90, roughness=0.28)
+brake_calipers = union([
+    box(0.12, 0.08, 0.22, at=(1.68, 1.16, 0.60)),
+    box(0.12, 0.08, 0.22, at=(1.68, -1.16, 0.60)),
+    box(0.12, 0.08, 0.22, at=(-1.96, 1.16, 0.60)),
+    box(0.12, 0.08, 0.22, at=(-1.96, -1.16, 0.60))
+]) | mat("brake_caliper_red", color=(0.72, 0.045, 0.035), metallic=0.48, roughness=0.3)
+
+# Continuous front light bar, rear red light bar, roof marker lights.
+front_light_housing = box(0.075, 1.72, 0.095, at=(2.96, 0, 1.08)) | mat("front_light_housing", color=(0.025, 0.03, 0.04), metallic=0.2, roughness=0.2)
+front_led_bar = box(0.045, 1.62, 0.035, at=(3.005, 0, 1.08)) | mat("white_led_emission", color=(0.92, 0.97, 1.0), metallic=0.02, roughness=0.08, emissive=(0.9, 0.96, 1.0), emissive_strength=3.0)
+rear_light_housing = box(0.075, 1.76, 0.10, at=(-2.94, 0, 1.10)) | mat("rear_light_housing", color=(0.025, 0.025, 0.03), metallic=0.2, roughness=0.2)
+rear_led_bar = box(0.045, 1.66, 0.04, at=(-2.99, 0, 1.10)) | mat("red_led_emission", color=(0.88, 0.035, 0.025), metallic=0.02, roughness=0.08, emissive=(1.0, 0.025, 0.015), emissive_strength=2.8)
+roof_markers = union([
+    box(0.12, 0.055, 0.035, at=(0.95, 0.38, 1.99)),
+    box(0.12, 0.055, 0.035, at=(0.95, -0.38, 1.99))
+]) | mat("amber_marker_led", color=(1.0, 0.34, 0.035), metallic=0.02, roughness=0.12, emissive=(1.0, 0.20, 0.01), emissive_strength=1.2)
+
+# Mirrors, door handles, and restrained panel accents.
+mirror_stems = union([
+    box(0.16, 0.10, 0.045, at=(1.05, 0.94, 1.32)),
+    box(0.16, 0.10, 0.045, at=(1.05, -0.94, 1.32))
+]) | mat("mirror_dark_trim", color=(0.055, 0.06, 0.07), metallic=0.35, roughness=0.38)
+mirror_caps = union([
+    box(0.22, 0.19, 0.12, at=(1.08, 1.04, 1.36)) | bevel(all, 0.035, segs=2),
+    box(0.22, 0.19, 0.12, at=(1.08, -1.04, 1.36)) | bevel(all, 0.035, segs=2)
+]) | mat("stainless_steel_body", color=(0.66, 0.69, 0.72), metallic=0.92, roughness=0.24)
+door_handles = union([
+    box(0.22, 0.025, 0.035, at=(0.42, 1.095, 0.92)),
+    box(0.22, 0.025, 0.035, at=(0.42, -1.095, 0.92))
+]) | mat("black_flush_handles", color=(0.025, 0.03, 0.035), metallic=0.42, roughness=0.32)
+front_badge = box(0.18, 0.035, 0.055, at=(2.82, 0, 1.17)) | mat("dark_badge", color=(0.035, 0.04, 0.045), metallic=0.55, roughness=0.28)
+
+# Export the complete named scene, not just the last object.
+smooth(38)
